@@ -139,7 +139,7 @@ function CoberturaDelMapa() {
       <button
         onClick={medir}
         disabled={midiendo}
-        className="mt-3 rounded-full bg-(--color-navigation) px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="mt-3 rounded-(--radius-control) boton-brillo bg-(--color-navigation) px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
         {midiendo ? "Comprobando…" : "Comprobar cobertura"}
       </button>

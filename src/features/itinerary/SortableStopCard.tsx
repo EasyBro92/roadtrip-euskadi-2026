@@ -44,7 +44,7 @@ export function SortableStopCard({ stop }: { stop: Stop }) {
       ref={setNodeRef}
       style={style}
       data-tarjeta-parada=""
-      className="relative flex items-center gap-2 rounded-(--radius-card) border bg-(--color-surface) p-2.5 shadow-(--shadow-card)"
+      className="levanta relative flex items-center gap-2 rounded-(--radius-card) border bg-(--color-surface) p-2.5 shadow-(--shadow-card)"
     >
       <button
         {...attributes}
@@ -102,7 +102,7 @@ export function SortableStopCard({ stop }: { stop: Stop }) {
         {(stop.visited || puntuada) && (
           <div className="mt-1 flex items-center gap-1.5 pl-[74px]">
             <StarRatingInput tipo="stop" targetId={stop.id} nombre={stop.name} size={15} etiqueta={false} />
-            {!puntuada && <span className="text-xs text-(--color-text-muted)">¿Qué tal?</span>}
+            {!puntuada && <span className="whitespace-nowrap text-xs text-(--color-text-muted)">¿Qué tal?</span>}
           </div>
         )}
       </div>

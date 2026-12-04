@@ -1,5 +1,5 @@
 import { Foto } from "../components/Foto";
-import { BedDouble, BookImage, Bookmark, Car, ChevronsUpDown, FileText, Globe2, HardDrive, CircleHelp, CloudDownload, Compass, CornerUpLeft, Flag, ListChecks, MapPinned, NotebookPen, Radar, Settings, Share2, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
+import { BedDouble, ChevronRight, BookImage, Bookmark, Car, ChevronsUpDown, FileText, Globe2, HardDrive, CircleHelp, CloudDownload, Compass, CornerUpLeft, Flag, ListChecks, MapPinned, NotebookPen, Radar, Settings, Share2, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
 import { TituloPantalla } from "../components/TituloPantalla";
 import { useNavigate } from "react-router-dom";
 import { useT } from "../hooks/useT";
@@ -99,7 +99,7 @@ export function MorePage() {
         >
           {portada ? (
             <>
-              <Foto src={portada} alt="" className="h-28 w-full object-cover" />
+              <Foto src={portada} alt="" className="acercamiento-lento h-28 w-full object-cover lg:h-44" />
               <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-3 pt-10">
                 <Compass size={17} className="shrink-0 text-white" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-white">{trip.name}</span>
@@ -117,7 +117,7 @@ export function MorePage() {
 
         <div className="p-4 pt-3">
         <div className="h-2 overflow-hidden rounded-full bg-(--color-surface-muted)">
-          <div className="h-full rounded-full bg-(--color-progress) transition-all" style={{ width: `${stats.progressPercentage}%` }} />
+          <div className="barra-llena h-full rounded-full bg-(--color-progress) transition-all" style={{ width: `${stats.progressPercentage}%` }} />
         </div>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-text-muted)">
           <span>{stats.progressPercentage}% completado</span>
@@ -127,15 +127,18 @@ export function MorePage() {
         </div>
       </div>
 
+      {/* En el ordenador, los grupos en dos columnas: una lista de 25 filas
+          a lo ancho de la pantalla obligaba a desplazar para nada. */}
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
       {GROUPS.map((group) => (
-        <section key={group.title} className="mb-5">
-          <h2 className="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-(--color-text-muted)">{group.title}</h2>
+        <section key={group.title} className="revela mb-5">
+          <h2 className="mb-2 px-1 text-sm font-extrabold text-(--color-text)">{group.title}</h2>
           <div className="overflow-hidden rounded-(--radius-card) border bg-(--color-surface) shadow-(--shadow-card)" style={{ borderColor: "var(--color-border)" }}>
             {group.items.map((item, index) => (
               <button
                 key={item.to}
                 onClick={() => navigate(item.to)}
-                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-(--color-surface-muted) ${index > 0 ? "border-t" : ""}`}
+                className={`fila-hover flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-(--color-surface-muted) ${index > 0 ? "border-t" : ""}`}
                 style={index > 0 ? { borderColor: "var(--color-border)" } : undefined}
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--color-navigation)/10">
@@ -145,11 +148,13 @@ export function MorePage() {
                   <span className="block truncate text-sm font-medium text-(--color-text)">{t(item.label)}</span>
                   <span className="block truncate text-xs text-(--color-text-muted)">{t(item.description)}</span>
                 </span>
+                <ChevronRight size={18} className="flecha-avanza shrink-0 text-(--color-text-muted)" aria-hidden="true" />
               </button>
             ))}
           </div>
         </section>
       ))}
+      </div>
     </div>
   );
 }

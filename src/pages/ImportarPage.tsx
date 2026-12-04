@@ -60,7 +60,7 @@ export function ImportarPage() {
   }
 
   return (
-    <div className="safe-x min-h-dvh bg-(--color-bg) px-4 pb-10 pt-[calc(env(safe-area-inset-top)+24px)]">
+    <div className="safe-x pagina-estrecha h-full overflow-y-auto bg-(--color-bg) px-4 pb-10 pt-[calc(env(safe-area-inset-top)+24px)]">
       <h1 className="text-xl font-bold">Itinerario compartido</h1>
 
       {estado === "leyendo" && <p className="mt-3 text-sm text-(--color-text-muted)">Leyendo el enlace…</p>}
@@ -117,7 +117,7 @@ export function ImportarPage() {
             <button onClick={() => navigate("/viajes")} className="flex-1 rounded-full border py-3 text-sm font-medium" style={{ borderColor: "var(--color-border)" }}>
               No, gracias
             </button>
-            <button onClick={importar} className="flex-1 rounded-full bg-(--color-navigation) py-3 text-sm font-semibold text-white">
+            <button onClick={importar} className="flex-1 rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-3 text-sm font-semibold text-white">
               Añadir a mis viajes
             </button>
           </div>

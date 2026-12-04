@@ -1,4 +1,6 @@
-import { BedDouble, Compass, Sparkles, Download, Map as MapIcon, Plane, Plus, Route, Search, Wallet, Wand2 } from "lucide-react";
+import { Logo } from "../components/Logo";
+import { EnlacesEscritorio } from "../app/layout/EnlacesEscritorio";
+import { BedDouble, Compass, Sparkles, Download, Map as MapIcon, Plus, Route, Search, Wallet, Wand2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { SwipeToDelete } from "../components/SwipeToDelete";
@@ -78,7 +80,7 @@ function NuevoViaje({ onCerrar }: { onCerrar: () => void }) {
         <button onClick={onCerrar} className="flex-1 rounded-full border py-2.5 text-sm font-medium" style={{ borderColor: "var(--color-border)" }}>
           Cancelar
         </button>
-        <button onClick={crear} className="flex-1 rounded-full bg-(--color-navigation) py-2.5 text-sm font-medium text-white">
+        <button onClick={crear} className="flex-1 rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-2.5 text-sm font-medium text-white">
           Crear viaje
         </button>
       </div>
@@ -106,9 +108,9 @@ function ideasDelDia(): RouteTemplate[] {
 
 function Seccion({ titulo, accion, children }: { titulo: string; accion?: { etiqueta: string; alPulsar: () => void }; children: React.ReactNode }) {
   return (
-    <section className="mt-7">
+    <section className="revela mt-7 lg:mt-10">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-bold text-(--color-text)">{titulo}</h2>
+        <h2 className="text-lg font-extrabold tracking-tight text-(--color-text) lg:text-2xl">{titulo}</h2>
         {accion && (
           <button onClick={accion.alPulsar} className="control-en-linea text-sm font-semibold text-(--color-link)">
             {accion.etiqueta}
@@ -203,18 +205,14 @@ export function TripsPage() {
         <span className="luz-cabecera luz-1" aria-hidden="true" />
         <span className="luz-cabecera luz-2" aria-hidden="true" />
 
-        <div className="relative flex items-center justify-between">
-          <p className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
-              <Plane size={17} aria-hidden="true" />
-            </span>
-            Easy Travel
-          </p>
-          <span className="text-sm text-white/75">{trips.length === 1 ? "1 viaje" : `${trips.length} viajes`}</span>
+        <div className="relative flex items-center justify-between gap-4">
+          <Logo />
+          <EnlacesEscritorio />
+          <span className="text-sm text-white/75 lg:hidden">{trips.length === 1 ? "1 viaje" : `${trips.length} viajes`}</span>
         </div>
 
-        <h1 className="aparece-arriba relative mt-5 text-[1.75rem] font-extrabold leading-tight">¿A dónde vamos ahora?</h1>
-        <p className="aparece-arriba relative mt-1 text-sm text-white/80" style={{ animationDelay: "60ms" }}>
+        <h1 className="aparece-arriba relative mt-5 text-[1.75rem] font-extrabold leading-tight lg:mt-12 lg:text-5xl lg:tracking-tight">¿A dónde vamos ahora?</h1>
+        <p className="aparece-arriba relative mt-1 text-sm text-white/80 lg:mt-3 lg:text-xl" style={{ animationDelay: "60ms" }}>
           Tus viajes, rutas e ideas, todo en un sitio.
         </p>
 
@@ -222,7 +220,7 @@ export function TripsPage() {
             de la portada y lo que más se usa. */}
         <button
           onClick={() => navigate("/crear")}
-          className="aparece-arriba relative mt-4 flex w-full items-center gap-3 rounded-2xl border-[3px] border-(--color-accent) bg-white px-4 py-3.5 text-left text-[#1a1a1a] shadow-lg"
+          className="aparece-arriba levanta relative mt-4 flex w-full items-center gap-3 rounded-2xl border-[3px] border-(--color-accent) bg-white px-4 py-3.5 text-left text-[#1a1a1a] shadow-lg lg:mt-8 lg:px-6 lg:py-5"
           style={{ animationDelay: "120ms" }}
         >
           <Search size={20} className="shrink-0" aria-hidden="true" />
@@ -230,15 +228,19 @@ export function TripsPage() {
             <span className="block truncate text-base font-semibold">¿A dónde quieres ir?</span>
             <span className="block truncate text-xs text-[#595959]">Dime un destino y te monto la ruta día a día</span>
           </span>
-          <Wand2 size={18} className="shrink-0 text-(--color-navigation)" aria-hidden="true" />
+          <Wand2 size={18} className="shrink-0 text-(--color-navigation) lg:hidden" aria-hidden="true" />
+          {/* En el ordenador, el botón de buscar al final de la caja, como en una web de reservas. */}
+          <span className="boton-brillo hidden shrink-0 items-center gap-2 rounded-lg bg-(--color-navigation) px-6 py-3 text-base font-bold text-white lg:flex">
+            <Wand2 size={18} aria-hidden="true" /> Crear ruta
+          </span>
         </button>
 
-        <div className="scrollbar-none relative -mx-5 mt-4 flex gap-2 overflow-x-auto px-5">
+        <div className="scrollbar-none relative -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:mb-4 lg:px-0">
           {accesos.map((a, i) => (
             <button
               key={a.etiqueta}
               onClick={a.alPulsar}
-              className="aparece-arriba flex shrink-0 items-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-3.5 py-2 text-sm font-medium text-white"
+              className="aparece-arriba flex shrink-0 items-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:border-white hover:bg-white/20"
               style={{ animationDelay: `${180 + i * 50}ms` }}
             >
               <a.icono size={15} aria-hidden="true" /> {a.etiqueta}
@@ -247,7 +249,7 @@ export function TripsPage() {
         </div>
       </header>
 
-      <div className="safe-x cascada">
+      <div className="safe-x cascada lg:pt-4">
         {!hayEjemplo && (
           <button
             onClick={() => void verEjemplo()}
@@ -275,10 +277,11 @@ export function TripsPage() {
             95% de las veces que se entra aquí. */}
         {activo && (
           <Seccion titulo="Continúa tu viaje">
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-4">
             <SwipeToDelete deleteLabel={`Borrar el viaje ${activo.name}`} onDelete={() => borrar(activo.id, activo.name)} radio="rounded-(--radius-card)">
-              <TarjetaViaje viaje={activo} alAbrir={() => abrir(activo.id, activo.isActive)} alto="h-52" />
+              <TarjetaViaje viaje={activo} alAbrir={() => abrir(activo.id, activo.isActive)} alto="h-52 lg:h-72" />
             </SwipeToDelete>
-            <div className="mt-3 grid grid-cols-4 gap-2">
+            <div className="mt-3 grid grid-cols-4 gap-2 lg:mt-0 lg:grid-cols-2">
               {[
                 { etiqueta: "Mapa", icono: MapIcon, destino: "/mapa" },
                 { etiqueta: "Días", icono: Route, destino: "/itinerario" },
@@ -288,20 +291,23 @@ export function TripsPage() {
                 <button
                   key={a.destino}
                   onClick={() => abrir(activo.id, activo.isActive, a.destino)}
-                  className="tarjeta-elevable flex flex-col items-center gap-1 rounded-2xl border bg-(--color-surface) py-2.5 text-xs font-semibold text-(--color-text) shadow-(--shadow-card)"
+                  className="tarjeta-elevable flex flex-col items-center justify-center gap-1 rounded-2xl border bg-(--color-surface) py-2.5 text-xs font-semibold text-(--color-text) shadow-(--shadow-card) lg:gap-2 lg:text-sm"
                   style={{ borderColor: "var(--color-border)" }}
                 >
-                  <a.icono size={20} className="text-(--color-link)" aria-hidden="true" />
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-(--color-brand-soft) lg:h-11 lg:w-11">
+                    <a.icono size={20} className="text-(--color-link)" aria-hidden="true" />
+                  </span>
                   {a.etiqueta}
                 </button>
               ))}
+            </div>
             </div>
           </Seccion>
         )}
 
         {proximos.length > 0 && (
           <Seccion titulo="Próximos viajes">
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               {proximos.map((t) => (
                 <li key={t.id}>
                   {/* Se borra deslizando, igual que los gastos. */}
@@ -316,7 +322,7 @@ export function TripsPage() {
 
         {ideas.length > 0 && (
           <Seccion titulo="Ideas para tu próximo viaje" accion={{ etiqueta: "Ver todas", alPulsar: () => navigate("/explorar") }}>
-            <div className="scrollbar-none -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2">
+            <div className="scrollbar-none -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:px-0 lg:py-1">
               {ideas.map((r) => (
                 <TarjetaIdea key={r.id} ruta={r} alAbrir={() => navigate(`/explorar?q=${encodeURIComponent(r.name)}`)} />
               ))}

@@ -24,7 +24,7 @@ export function DaySelector() {
     // Ancho completo: los controles del mapa ya no comparten esta altura,
     // bajaron por debajo de la tira. Estrecharla dejaba los chips cortados a
     // media pantalla sin motivo aparente.
-    <div className="pointer-events-none absolute inset-x-0 top-[68px] z-[540]">
+    <div className="pointer-events-none absolute inset-x-0 top-[68px] z-[540] lg:left-[440px] lg:top-4">
       <div className="pointer-events-auto flex gap-2 overflow-x-auto pb-2 pl-3 pr-2 scrollbar-none">
         {/* El viaje entero de un vistazo: cada día con su color. */}
         <button

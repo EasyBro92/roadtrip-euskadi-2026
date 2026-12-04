@@ -29,7 +29,7 @@ export function Vacio({ icon: Icon, titulo, texto, accion }: VacioProps) {
       {accion && (
         <button
           onClick={accion.onClick}
-          className="mt-3.5 rounded-full bg-(--color-navigation) px-4 py-2 text-xs font-semibold text-white transition-transform active:scale-95"
+          className="mt-3.5 rounded-(--radius-control) boton-brillo bg-(--color-navigation) px-4 py-2 text-xs font-semibold text-white transition-transform active:scale-95"
         >
           {accion.etiqueta}
         </button>

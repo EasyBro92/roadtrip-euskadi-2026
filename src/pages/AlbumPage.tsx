@@ -125,7 +125,7 @@ export function AlbumPage() {
         <button
           onClick={guardar}
           disabled={guardando}
-          className="flex shrink-0 items-center gap-1.5 rounded-full bg-(--color-navigation) px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+          className="flex shrink-0 items-center gap-1.5 rounded-(--radius-control) boton-brillo bg-(--color-navigation) px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
         >
           {guardando ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Download size={13} aria-hidden="true" />}
           {guardando ? "Preparando…" : "Guardar"}

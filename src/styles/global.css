@@ -62,6 +62,34 @@ body {
   padding-right: max(env(safe-area-inset-right), var(--safe-x-min));
 }
 
+/*
+ * En el ordenador, el contenido centrado y con un ancho cómodo.
+ *
+ * La app se diseñó para el móvil, y en una pantalla de 1440 px cada tarjeta
+ * se estiraba de lado a lado: una lista de gastos con el importe a un metro
+ * del concepto. Todas las pantallas ponen su margen lateral con `.safe-x`,
+ * así que basta con agrandar ese margen: el fondo y la zona que se desplaza
+ * siguen ocupando toda la ventana (la barra de scroll queda en el borde,
+ * como en cualquier web) y lo de dentro se queda en una columna central.
+ *
+ * El porcentaje del padding se calcula sobre el ancho del contenedor, de
+ * modo que una cabecera azul a lo ancho centra su contenido igual que la
+ * lista de debajo y todo queda alineado.
+ */
+@media (min-width: 1024px) {
+  .safe-x {
+    --safe-x-min: max(2rem, calc((100% - var(--ancho-contenido)) / 2));
+  }
+  /* Las pantallas de ajustes y formularios, más estrechas: se leen mejor. */
+  .pagina-estrecha {
+    --ancho-contenido: 880px;
+  }
+  /* Dentro de una rejilla de columnas el margen ya lo pone la rejilla. */
+  .columnas-escritorio .safe-x {
+    --safe-x-min: 0px;
+  }
+}
+
 button,
 a,
 [role="button"] {
@@ -143,6 +171,23 @@ a,
  * en las estrellas, por ejemplo) sigue mandando donde se quiera otra cosa.
  * El bloque de prefers-reduced-motion de más abajo lo desactiva solo.
  */
+/*
+ * El color de borde por defecto, el de la app.
+ *
+ * Tailwind 4 pinta `border` con el color del texto (casi negro), y las
+ * tarjetas que no ponían su color a mano salían con un marco negro grueso
+ * (las paradas del itinerario, por ejemplo). Va en `base`: cualquier
+ * `border-…` de color sigue mandando.
+ */
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    border-color: var(--color-border);
+  }
+}
+
 @layer base {
   button,
   a,
@@ -511,6 +556,226 @@ a,
   animation: confeti-cae 1.6s cubic-bezier(0.25, 0.6, 0.4, 1) forwards;
 }
 
+/* ------------------------------------------------------------------------
+ * Rediseño 2026-12: animaciones nuevas, todas cortas y con propósito.
+ * ---------------------------------------------------------------------- */
+
+/*
+ * Aparecer al entrar en pantalla mientras se desplaza.
+ *
+ * Con la línea de tiempo de la vista (animation-timeline: view()) lo hace el
+ * propio navegador, sin JavaScript ni coste al desplazar. Donde no existe
+ * (Safari y Firefox de momento) el bloque @supports no se aplica y todo se
+ * ve quieto y normal, que es lo correcto.
+ */
+@supports (animation-timeline: view()) {
+  @keyframes revela {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.98);
+    }
+  }
+  .revela,
+  .revela-hijos > * {
+    animation: revela linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+
+/*
+ * Tarjetas que se levantan al pasar el ratón. Igual que .tarjeta-elevable
+ * pero para cualquier tarjeta de la app, sin tener que tocar cada una: solo
+ * en ordenador (hover real), porque en el móvil el "hover" se queda pegado.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .levanta {
+    transition:
+      transform 0.22s var(--ease-salida),
+      box-shadow 0.22s var(--ease-salida),
+      border-color 0.22s;
+  }
+  .levanta:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+  .levanta:hover .foto-zoom {
+    transform: scale(1.06);
+  }
+  /* Filas de lista: se iluminan y su flecha avanza un poco. */
+  .fila-hover {
+    transition: background-color 0.15s;
+  }
+  .fila-hover:hover {
+    background: color-mix(in srgb, var(--color-navigation) 6%, transparent);
+  }
+  .fila-hover:hover .flecha-avanza {
+    transform: translateX(3px);
+  }
+}
+.flecha-avanza {
+  transition: transform 0.2s var(--ease-salida);
+}
+
+/*
+ * El botón principal con un brillo que lo cruza al pasar el ratón: invita a
+ * pulsarlo sin moverse de sitio.
+ */
+.boton-brillo {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.boton-brillo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--ease-salida);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .boton-brillo:hover::before {
+    transform: translateX(120%);
+  }
+}
+
+/* La pestaña elegida: su píldora crece con un pequeño rebote. */
+@keyframes pildora-entra {
+  from {
+    transform: scaleX(0.4);
+    opacity: 0;
+  }
+}
+.pildora-entra {
+  animation: pildora-entra 0.32s var(--ease-muelle);
+}
+
+/* El icono de la pestaña elegida da un saltito. */
+@keyframes icono-salta {
+  0% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-4px) scale(1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+.icono-salta {
+  animation: icono-salta 0.38s var(--ease-muelle);
+}
+
+/*
+ * El indicador que se desliza entre pestañas en la barra del ordenador. La
+ * posición la pone el componente; aquí solo cómo se mueve.
+ */
+.indicador-pestana {
+  transition:
+    transform 0.35s var(--ease-muelle),
+    width 0.35s var(--ease-muelle),
+    opacity 0.2s;
+}
+
+/* Ventanas que aparecen creciendo desde el centro (en el ordenador). */
+@keyframes ventana-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+.ventana-entra {
+  animation: ventana-entra 0.26s var(--ease-salida);
+}
+
+/* El velo de detrás de una ventana, que oscurece poco a poco. */
+@keyframes velo-entra {
+  from {
+    opacity: 0;
+  }
+}
+.velo-entra {
+  animation: velo-entra 0.2s ease-out;
+}
+
+/*
+ * Las ventanas que en el móvil son hojas que suben desde abajo, en el
+ * ordenador son ventanas centradas con todas las esquinas redondeadas:
+ * una hoja pegada al borde de un monitor de 27" queda a un metro del ratón.
+ */
+.hoja-modal {
+  animation: sube-desde-abajo 0.34s cubic-bezier(0.32, 1.25, 0.5, 1);
+}
+@media (min-width: 1024px) {
+  .hoja-modal {
+    border-radius: var(--radius-sheet) !important;
+    padding-bottom: 1.25rem;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+    animation: ventana-entra 0.26s var(--ease-salida);
+  }
+}
+
+/* Avisos que entran desde arriba con rebote. */
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.96);
+  }
+}
+.aviso-entra {
+  animation: aviso-entra 0.32s var(--ease-muelle);
+}
+
+/* La foto de portada se acerca muy despacio: da vida sin distraer. */
+@keyframes acercamiento-lento {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.acercamiento-lento {
+  animation: acercamiento-lento 1.4s var(--ease-salida) both;
+}
+
+/* Barras de progreso que se llenan al aparecer en vez de salir ya llenas. */
+@keyframes barra-llena {
+  from {
+    transform: scaleX(0);
+  }
+}
+.barra-llena {
+  transform-origin: left center;
+  animation: barra-llena 0.9s var(--ease-salida) 0.15s both;
+}
+
+/* Cascada para rejillas: lo mismo que .cascada, más rápida y en diagonal. */
+.cascada-rejilla > * {
+  animation: cascada-entra 0.34s var(--ease-salida) both;
+}
+.cascada-rejilla > :nth-child(2) { animation-delay: 30ms; }
+.cascada-rejilla > :nth-child(3) { animation-delay: 60ms; }
+.cascada-rejilla > :nth-child(4) { animation-delay: 90ms; }
+.cascada-rejilla > :nth-child(5) { animation-delay: 120ms; }
+.cascada-rejilla > :nth-child(6) { animation-delay: 150ms; }
+.cascada-rejilla > :nth-child(7) { animation-delay: 180ms; }
+.cascada-rejilla > :nth-child(8) { animation-delay: 210ms; }
+.cascada-rejilla > :nth-child(n + 9) { animation-delay: 240ms; }
+
+/*
+ * La cabecera azul de marca. En el móvil lleva la parte de abajo redondeada;
+ * en el ordenador va recta a todo lo ancho, como la barra de una web.
+ */
+@media (min-width: 1024px) {
+  .cabecera-marca {
+    border-radius: 0 !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -519,6 +784,11 @@ a,
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+  /* Las que van con el desplazamiento no tienen duración: hay que quitarlas. */
+  .revela,
+  .revela-hijos > * {
+    animation: none !important;
   }
 }
 

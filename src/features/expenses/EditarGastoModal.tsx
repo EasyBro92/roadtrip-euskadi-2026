@@ -143,8 +143,8 @@ export function EditarGastoModal({ expenseId }: { expenseId: string }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/40" onClick={closeModal}>
-      <div className="safe-bottom max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-(--color-surface) p-5" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/40 velo-entra lg:items-center lg:p-6" onClick={closeModal}>
+      <div className="safe-bottom max-h-[88dvh] w-full max-w-lg overflow-y-auto hoja-modal rounded-t-[28px] bg-(--color-surface) p-5" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-(--color-text)">Editar gasto</h2>
           <button aria-label="Cerrar" onClick={closeModal} className="-mr-1 p-1">
@@ -365,7 +365,7 @@ export function EditarGastoModal({ expenseId }: { expenseId: string }) {
         <button
           onClick={guardar}
           disabled={!valido}
-          className="w-full rounded-full bg-(--color-navigation) py-3 text-sm font-semibold text-white disabled:opacity-40"
+          className="w-full rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-3 text-sm font-semibold text-white disabled:opacity-40"
         >
           Guardar
         </button>

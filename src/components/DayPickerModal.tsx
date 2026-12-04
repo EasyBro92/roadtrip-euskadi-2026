@@ -11,8 +11,8 @@ export function DayPickerModal({ title, message, onPick }: { title: string; mess
   const closeModal = useUIStore((s) => s.closeModal);
 
   return (
-    <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-black/40" onClick={closeModal}>
-      <div className="safe-bottom max-h-[80dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-(--color-surface) p-5" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-black/40 velo-entra lg:items-center lg:p-6" onClick={closeModal}>
+      <div className="safe-bottom max-h-[80dvh] w-full max-w-lg overflow-y-auto hoja-modal rounded-t-[28px] bg-(--color-surface) p-5" onClick={(e) => e.stopPropagation()}>
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-lg font-medium">{title}</h2>
           <button aria-label="Cerrar" onClick={closeModal}>

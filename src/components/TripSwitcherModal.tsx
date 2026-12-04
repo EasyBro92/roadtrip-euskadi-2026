@@ -34,9 +34,9 @@ export function TripSwitcherModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-black/40" onClick={closeModal}>
+    <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-black/40 velo-entra lg:items-center lg:p-6" onClick={closeModal}>
       <div
-        className="max-h-[80dvh] w-full overflow-y-auto rounded-t-[28px] bg-(--color-surface) p-5 pb-8 shadow-(--shadow-sheet) safe-bottom"
+        className="max-h-[80dvh] w-full max-w-lg overflow-y-auto hoja-modal rounded-t-[28px] bg-(--color-surface) p-5 pb-8 shadow-(--shadow-sheet) safe-bottom"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">

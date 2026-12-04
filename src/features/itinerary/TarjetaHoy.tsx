@@ -86,7 +86,7 @@ export function TarjetaHoy({ onIrAlDia }: { onIrAlDia: (dayId: string) => void }
             href={siguiente.googleMapsUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-(--color-navigation) text-sm font-medium !text-white"
+            className="mt-2.5 flex h-10 w-full items-center justify-center gap-1.5 rounded-(--radius-control) boton-brillo bg-(--color-navigation) text-sm font-medium !text-white"
           >
             <Navigation size={15} aria-hidden="true" /> Llévame
           </a>

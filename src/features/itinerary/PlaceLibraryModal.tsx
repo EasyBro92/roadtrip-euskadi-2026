@@ -26,8 +26,8 @@ export function PlaceLibraryModal({ dayId }: { dayId: string }) {
   }, [places, query]);
 
   return (
-    <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-black/40" onClick={closeModal}>
-      <div className="safe-bottom flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-[28px] bg-(--color-surface)" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-black/40 velo-entra lg:items-center lg:p-6" onClick={closeModal}>
+      <div className="safe-bottom flex max-h-[85dvh] w-full max-w-lg flex-col hoja-modal rounded-t-[28px] bg-(--color-surface)" onClick={(e) => e.stopPropagation()}>
         <div className="shrink-0 p-5 pb-3">
           <div className="mb-1 flex items-center justify-between">
             <h2 className="text-lg font-medium">Añadir un lugar</h2>

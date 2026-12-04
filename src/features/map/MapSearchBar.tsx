@@ -140,7 +140,7 @@ export function MapSearchBar({ map }: { dayId: string; map: L.Map }) {
   const sinNada = !searching && !categoria && localMatches.length === 0 && guardadosQueCoinciden.length === 0 && pantallas.length === 0 && remoteResults.length === 0;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-[570] px-3 pt-3">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-[570] px-3 pt-3 lg:right-auto lg:w-[432px] lg:px-4 lg:pt-4">
       <div className="pointer-events-auto">
         <div
           className={`flex h-12 items-center gap-2 rounded-full border bg-(--color-surface) px-2 shadow-(--shadow-card) transition-shadow duration-200 ${focused ? "shadow-(--shadow-sheet)" : ""}`}

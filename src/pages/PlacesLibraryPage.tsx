@@ -122,7 +122,7 @@ export function PlacesLibraryPage() {
                       `https://www.google.com/maps/dir/?api=1&destination=${place.coordinates.latitude},${place.coordinates.longitude}&travelmode=driving`,
                     )
                   }
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-(--color-navigation) py-2 text-xs font-medium text-white"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-2 text-xs font-medium text-white"
                 >
                   <Navigation size={13} aria-hidden="true" /> Iniciar ruta
                 </button>
