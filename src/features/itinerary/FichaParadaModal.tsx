@@ -263,7 +263,7 @@ export function FichaParadaModal({ stopId, origen }: { stopId: string; origen?: 
                     href={stop.googleMapsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-(--color-navigation) text-sm font-medium !text-white"
+                    className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-(--radius-control) boton-brillo bg-(--color-navigation) text-sm font-medium !text-white"
                   >
                     <Navigation size={15} aria-hidden="true" /> Cómo llegar
                   </a>

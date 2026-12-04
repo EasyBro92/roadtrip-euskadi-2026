@@ -23,14 +23,14 @@ export function ToastStack() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+3.75rem)] z-[1200] flex flex-col items-center gap-2 px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+3.75rem)] z-[1200] flex flex-col items-center gap-2 px-4 lg:top-[calc(env(safe-area-inset-top)+8.5rem)] lg:items-end lg:px-8">
       {toasts.map((toast) => {
         const Icon = ICONS[toast.tone];
         return (
           <div
             key={toast.id}
             role="status"
-            className={`aparece pointer-events-auto flex max-w-sm items-center gap-2 rounded-(--radius-control) px-4 py-2.5 text-sm font-medium shadow-(--shadow-card) ${TONE_CLASSES[toast.tone]}`}
+            className={`aviso-entra pointer-events-auto flex max-w-sm items-center gap-2 rounded-(--radius-control) px-4 py-2.5 text-sm font-medium shadow-(--shadow-card) ${TONE_CLASSES[toast.tone]}`}
           >
             <Icon size={16} aria-hidden="true" />
             <span>{toast.message}</span>

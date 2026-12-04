@@ -57,7 +57,9 @@ export function AppShell() {
     <div className="app-shell">
       <BarraViaje />
       <AvisoSinConexion />
-      <main className={`relative min-h-0 flex-1 overflow-hidden ${CON_BOTON_CREAR.has(pathname) ? "con-boton-crear" : ""}`}>
+      <main
+        className={`relative min-h-0 flex-1 overflow-hidden ${CON_BOTON_CREAR.has(pathname) ? "con-boton-crear" : ""} ${pathname.startsWith("/mas/") ? "pagina-estrecha" : ""}`}
+      >
         {/* La clave es la ruta: al cambiar de pantalla, la nueva entra con su
             animación en vez de aparecer de golpe. */}
         <div key={pathname} className={`${claseDeTransicion(pathname, tipo, state)} h-full`}>

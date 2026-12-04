@@ -122,10 +122,21 @@ export function precargarPantallas(alTerminar?: () => void): void {
   enRatoLibre(siguiente);
 }
 
+/**
+ * Mientras llega una pantalla, su silueta: un título y unas tarjetas grises
+ * con un brillo que las recorre. Una rueda girando no dice qué va a salir;
+ * la silueta sí, y el salto al contenido real se nota mucho menos.
+ */
 function PageSkeleton() {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-(--color-bg)">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-(--color-navigation) border-t-transparent" role="status" aria-label="Cargando" />
+    <div className="safe-x h-full w-full overflow-hidden bg-(--color-bg) pt-5" role="status" aria-label="Cargando">
+      <div className="esqueleto h-7 w-40 rounded-lg" />
+      <div className="esqueleto mt-5 h-36 w-full rounded-(--radius-card)" />
+      <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="esqueleto h-20 rounded-(--radius-card)" style={{ animationDelay: `${i * 80}ms` }} />
+        ))}
+      </div>
     </div>
   );
 }

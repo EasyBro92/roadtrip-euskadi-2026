@@ -100,7 +100,7 @@ export function BottomSheet({ dayId }: { dayId: string }) {
 
   return (
     <div
-      className={`pointer-events-auto absolute inset-x-0 bottom-0 z-[600] flex flex-col overflow-hidden rounded-t-[28px] border-t bg-(--color-surface) shadow-(--shadow-sheet) safe-bottom ${
+      className={`pointer-events-auto absolute inset-x-0 bottom-0 z-[600] flex flex-col overflow-hidden rounded-t-[28px] border-t bg-(--color-surface) shadow-(--shadow-sheet) safe-bottom lg:inset-x-auto lg:bottom-4 lg:left-4 lg:max-h-[calc(100%-11rem)] lg:w-[400px] lg:rounded-(--radius-sheet) lg:border ${
         dragHeight == null ? "transition-[height] duration-300 ease-[cubic-bezier(0.32,1.2,0.5,1)]" : ""
       }`}
       style={{ height: dragHeight != null ? `${dragHeight}px` : HEIGHTS[sheetState], borderColor: "var(--color-border)" }}

@@ -71,8 +71,16 @@ export function ExpensesPage() {
        * automática. Sin esto la tarjeta se aplastaba a 2 px — sólo los bordes —
        * y el total y el formulario desaparecían recortados dentro.
        */}
+      {/*
+       * En el ordenador, dos columnas: la lista de gastos a la izquierda y el
+       * dinero (total, apuntar, cuentas y gráficas) a la derecha. En el móvil
+       * el `contents` de la columna derecha deshace la caja y `order` deja
+       * el orden de siempre: total y formulario, lista, cuentas.
+       */}
+      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-x-6">
+      <aside className="contents lg:col-start-2 lg:row-start-1 lg:block">
       <div
-        className="mt-3 shrink-0 overflow-hidden rounded-(--radius-card) border bg-(--color-surface) shadow-(--shadow-card)"
+        className="order-1 mt-3 shrink-0 overflow-hidden rounded-(--radius-card) border bg-(--color-surface) shadow-(--shadow-card)"
         style={{ borderColor: "var(--color-border)" }}
       >
         <div className="p-4">
@@ -90,7 +98,7 @@ export function ExpensesPage() {
           <>
             <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-(--color-surface-muted)">
               <div
-                className="h-full rounded-full transition-all"
+                className="barra-llena h-full rounded-full transition-all"
                 style={{
                   width: `${Math.min(100, usadoPct)}%`,
                   background: pasado ? "var(--color-cancelled)" : usadoPct > 80 ? "var(--color-skipped)" : "var(--color-progress)",
@@ -118,18 +126,25 @@ export function ExpensesPage() {
         </div>
       </div>
 
-      <ListaGastos expenses={expenses} />
 
       {/*
        * Las cuentas, juntas: quién ha puesto qué y el bote del que sale el
        * dinero son el mismo asunto. El bote estaba al final de la pantalla,
        * cinco tarjetas por debajo de los saldos que él mismo explica.
        */}
+      <div className="order-3">
       <PanelPersonas detalle={detalle} />
       <PanelBote />
 
       <PanelPresupuesto gastadoPorCategoria={stats.byCategory} />
       <Graficas porCategoria={stats.byCategory} porDia={stats.byDay} dias={trip.days} />
+      </div>
+      </aside>
+
+      <div className="order-2 lg:col-start-1 lg:row-start-1 lg:min-w-0">
+        <ListaGastos expenses={expenses} />
+      </div>
+      </div>
     </div>
   );
 }

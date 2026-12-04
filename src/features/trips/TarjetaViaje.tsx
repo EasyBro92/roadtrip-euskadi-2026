@@ -5,7 +5,7 @@ import type { TripSummary } from "../../stores/useTripStore";
 import { formatEUR } from "../../utils/format";
 
 /** Sin foto todavía: el degradado de la app, mejor que un hueco gris. */
-const SIN_FOTO = "linear-gradient(160deg, #006ce4 0%, #003b95 55%, #00224f 100%)";
+const SIN_FOTO = "linear-gradient(160deg, #1f6fd8 0%, #0c3866 55%, #062445 100%)";
 
 /**
  * El velo que va sobre la foto, teñido del color de esa misma foto.
@@ -57,7 +57,7 @@ export function TarjetaViaje({
   return (
     <button
       onClick={alAbrir}
-      className={`relative flex ${alto} w-full flex-col justify-end overflow-hidden rounded-(--radius-card) text-left shadow-(--shadow-card) transition-transform active:scale-[0.985]`}
+      className={`tarjeta-elevable relative flex ${alto} w-full flex-col justify-end overflow-hidden rounded-(--radius-card) text-left shadow-(--shadow-card) transition-transform active:scale-[0.985]`}
       style={viaje.isActive ? { outline: "2px solid var(--color-navigation)", outlineOffset: "-2px" } : undefined}
     >
       {/*
@@ -69,7 +69,7 @@ export function TarjetaViaje({
        * y a medio abrir sin que nadie la hubiera tocado.
        */}
       <div
-        className="absolute inset-0 bg-cover bg-center"
+        className="foto-zoom absolute inset-0 bg-cover bg-center"
         style={{ backgroundImage: viaje.heroImage ? `url("${viaje.heroImage}"), ${SIN_FOTO}` : SIN_FOTO }}
         aria-hidden="true"
       />

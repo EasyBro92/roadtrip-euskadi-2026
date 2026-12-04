@@ -26,9 +26,9 @@ export function PromptModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/40 p-5" onClick={closeModal}>
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/40 p-5 velo-entra" onClick={closeModal}>
       <div
-        className="w-full max-w-sm rounded-(--radius-card) bg-(--color-surface) p-5 shadow-(--shadow-card)"
+        className="ventana-entra w-full max-w-sm rounded-(--radius-card) bg-(--color-surface) p-5 shadow-(--shadow-card)"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-base font-semibold text-(--color-text)">{title}</h2>
@@ -55,7 +55,7 @@ export function PromptModal({
           <button
             onClick={aceptar}
             disabled={!valor.trim()}
-            className="flex-1 rounded-full bg-(--color-navigation) py-2.5 text-sm font-medium text-white disabled:opacity-40"
+            className="flex-1 rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-2.5 text-sm font-medium text-white disabled:opacity-40"
           >
             Aceptar
           </button>

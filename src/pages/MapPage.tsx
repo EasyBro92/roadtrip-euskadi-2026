@@ -179,7 +179,7 @@ function PlaybackControls({ dayId }: { dayId: string }) {
   if (bottomSheetState === "expanded" || hayLugar) return null;
 
   return (
-    <div className="pointer-events-none absolute bottom-[calc(128px+env(safe-area-inset-bottom)+12px)] left-0 right-0 z-[550] flex items-center justify-between gap-2 px-4">
+    <div className="pointer-events-none absolute bottom-[calc(128px+env(safe-area-inset-bottom)+12px)] left-0 right-0 z-[550] flex items-center justify-between gap-2 px-4 lg:bottom-4 lg:left-[420px]">
       <div className="flex gap-2">
         <button
           {...liveTap}
@@ -281,7 +281,7 @@ export function MapPage() {
       {map && <ChipsCategorias map={map} />}
       {map && <MapControls dayId={dayId} map={map} />}
       {rutaAproximada && (
-        <div className="aparece pointer-events-auto absolute left-3 top-[160px] z-[545] flex max-w-[65%] items-start gap-1.5 rounded-xl bg-(--color-surface) px-3 py-2 text-xs text-(--color-text) shadow-(--shadow-card)">
+        <div className="aparece pointer-events-auto absolute left-3 top-[160px] z-[545] flex max-w-[65%] lg:left-4 lg:top-[76px] lg:max-w-[400px] items-start gap-1.5 rounded-xl bg-(--color-surface) px-3 py-2 text-xs text-(--color-text) shadow-(--shadow-card)">
           <TriangleAlert size={14} className="mt-0.5 shrink-0 text-(--color-skipped)" aria-hidden="true" />
           <span>Ruta aproximada: no hay conexión con el servicio de rutas y se dibuja en línea recta.</span>
           <button onClick={() => setRutaAproximada(false)} aria-label="Cerrar aviso" className="-mr-1 shrink-0 text-(--color-text-muted)">

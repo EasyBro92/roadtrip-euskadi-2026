@@ -1,0 +1,39 @@
+import { Compass, Download, Luggage, Wand2 } from "lucide-react";
+import { NavLink } from "react-router-dom";
+import clsx from "clsx";
+
+const ENLACES = [
+  { to: "/viajes", etiqueta: "Mis viajes", icono: Luggage },
+  { to: "/explorar", etiqueta: "Explorar", icono: Compass },
+  { to: "/crear", etiqueta: "Crear con IA", icono: Wand2 },
+  { to: "/importar", etiqueta: "Importar", icono: Download },
+];
+
+/**
+ * Los accesos de la app en la barra azul, solo en el ordenador.
+ *
+ * En el móvil están en la portada como botones; en una pantalla ancha sobra
+ * sitio arriba a la derecha, que es donde se buscan en cualquier web.
+ */
+export function EnlacesEscritorio({ sinCrear = false }: { sinCrear?: boolean }) {
+  return (
+    <nav aria-label="Secciones de la app" className="hidden items-center gap-1 lg:flex">
+      {ENLACES.filter((e) => !(sinCrear && e.to === "/crear")).map(({ to, etiqueta, icono: Icono }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end
+          className={({ isActive }) =>
+            clsx(
+              "flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-white transition-colors hover:bg-white/12",
+              isActive && "bg-white/15",
+            )
+          }
+        >
+          <Icono size={16} aria-hidden="true" />
+          {etiqueta}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

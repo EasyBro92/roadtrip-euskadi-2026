@@ -21,10 +21,10 @@ export function TarjetaIdea({ ruta, alAbrir }: { ruta: RouteTemplate; alAbrir: (
     <button
       ref={ref}
       onClick={alAbrir}
-      className="tarjeta-elevable w-60 shrink-0 snap-start overflow-hidden rounded-2xl border bg-(--color-surface) text-left shadow-(--shadow-card)"
+      className="tarjeta-elevable w-60 shrink-0 snap-start lg:w-[calc((100%-2.25rem)/4)] overflow-hidden rounded-2xl border bg-(--color-surface) text-left shadow-(--shadow-card)"
       style={{ borderColor: "var(--color-border)" }}
     >
-      <div className="relative h-32 overflow-hidden" style={{ background: "linear-gradient(135deg, var(--color-navigation), var(--color-brand))" }}>
+      <div className="relative h-32 overflow-hidden lg:h-44" style={{ background: "linear-gradient(135deg, var(--color-navigation), var(--color-brand))" }}>
         <Mountain size={72} strokeWidth={1.2} className="absolute -right-3 -top-3 text-white/20" aria-hidden="true" />
         {foto && !rota && <img src={foto} alt="" loading="lazy" decoding="async" onError={() => setRota(true)} className="foto-zoom absolute inset-0 h-full w-full object-cover" />}
         <span className="absolute left-2.5 top-2.5 rounded-md bg-(--color-accent) px-2 py-0.5 text-xs font-bold text-[#1a1a1a]">{ruta.region}</span>

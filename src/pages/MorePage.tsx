@@ -99,7 +99,7 @@ export function MorePage() {
         >
           {portada ? (
             <>
-              <Foto src={portada} alt="" className="h-28 w-full object-cover" />
+              <Foto src={portada} alt="" className="acercamiento-lento h-28 w-full object-cover lg:h-44" />
               <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-3 pt-10">
                 <Compass size={17} className="shrink-0 text-white" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-white">{trip.name}</span>
@@ -117,7 +117,7 @@ export function MorePage() {
 
         <div className="p-4 pt-3">
         <div className="h-2 overflow-hidden rounded-full bg-(--color-surface-muted)">
-          <div className="h-full rounded-full bg-(--color-progress) transition-all" style={{ width: `${stats.progressPercentage}%` }} />
+          <div className="barra-llena h-full rounded-full bg-(--color-progress) transition-all" style={{ width: `${stats.progressPercentage}%` }} />
         </div>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-text-muted)">
           <span>{stats.progressPercentage}% completado</span>
@@ -127,23 +127,31 @@ export function MorePage() {
         </div>
       </div>
 
+      {/*
+       * Cada grupo es una rejilla de tarjetas, no una lista.
+       *
+       * Eran veinticinco filas seguidas con su explicación debajo: se leían
+       * como un índice y había que recorrerlas enteras para encontrar algo.
+       * En tarjetas, el icono y el nombre se ven de un vistazo y cada grupo
+       * ocupa una o dos filas.
+       */}
       {GROUPS.map((group) => (
-        <section key={group.title} className="mb-5">
-          <h2 className="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-(--color-text-muted)">{group.title}</h2>
-          <div className="overflow-hidden rounded-(--radius-card) border bg-(--color-surface) shadow-(--shadow-card)" style={{ borderColor: "var(--color-border)" }}>
-            {group.items.map((item, index) => (
+        <section key={group.title} className="revela mb-6">
+          <h2 className="mb-2.5 px-1 text-base font-extrabold text-(--color-text) lg:text-lg">{group.title}</h2>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-3">
+            {group.items.map((item) => (
               <button
                 key={item.to}
                 onClick={() => navigate(item.to)}
-                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-(--color-surface-muted) ${index > 0 ? "border-t" : ""}`}
-                style={index > 0 ? { borderColor: "var(--color-border)" } : undefined}
+                title={t(item.description)}
+                className="levanta flex min-h-[6.5rem] flex-col items-start gap-2 rounded-(--radius-card) border bg-(--color-surface) p-3 text-left shadow-(--shadow-card) active:bg-(--color-surface-muted)"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--color-navigation)/10">
-                  <item.icon size={19} className="text-(--color-link)" aria-hidden="true" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-(--color-brand-soft)">
+                  <item.icon size={20} className="text-(--color-link)" aria-hidden="true" />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-(--color-text)">{t(item.label)}</span>
-                  <span className="block truncate text-xs text-(--color-text-muted)">{t(item.description)}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold leading-tight text-(--color-text)">{t(item.label)}</span>
+                  <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-(--color-text-muted)">{t(item.description)}</span>
                 </span>
               </button>
             ))}
