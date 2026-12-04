@@ -1,5 +1,5 @@
 import { Foto } from "../components/Foto";
-import { BedDouble, ChevronRight, BookImage, Bookmark, Car, ChevronsUpDown, FileText, Globe2, HardDrive, CircleHelp, CloudDownload, Compass, CornerUpLeft, Flag, ListChecks, MapPinned, NotebookPen, Radar, Settings, Share2, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
+import { BedDouble, BookImage, Bookmark, Car, ChevronsUpDown, FileText, Globe2, HardDrive, CircleHelp, CloudDownload, Compass, CornerUpLeft, Flag, ListChecks, MapPinned, NotebookPen, Radar, Settings, Share2, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
 import { TituloPantalla } from "../components/TituloPantalla";
 import { useNavigate } from "react-router-dom";
 import { useT } from "../hooks/useT";
@@ -127,34 +127,37 @@ export function MorePage() {
         </div>
       </div>
 
-      {/* En el ordenador, los grupos en dos columnas: una lista de 25 filas
-          a lo ancho de la pantalla obligaba a desplazar para nada. */}
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
+      {/*
+       * Cada grupo es una rejilla de tarjetas, no una lista.
+       *
+       * Eran veinticinco filas seguidas con su explicación debajo: se leían
+       * como un índice y había que recorrerlas enteras para encontrar algo.
+       * En tarjetas, el icono y el nombre se ven de un vistazo y cada grupo
+       * ocupa una o dos filas.
+       */}
       {GROUPS.map((group) => (
-        <section key={group.title} className="revela mb-5">
-          <h2 className="mb-2 px-1 text-sm font-extrabold text-(--color-text)">{group.title}</h2>
-          <div className="overflow-hidden rounded-(--radius-card) border bg-(--color-surface) shadow-(--shadow-card)" style={{ borderColor: "var(--color-border)" }}>
-            {group.items.map((item, index) => (
+        <section key={group.title} className="revela mb-6">
+          <h2 className="mb-2.5 px-1 text-base font-extrabold text-(--color-text) lg:text-lg">{group.title}</h2>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-3">
+            {group.items.map((item) => (
               <button
                 key={item.to}
                 onClick={() => navigate(item.to)}
-                className={`fila-hover flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-(--color-surface-muted) ${index > 0 ? "border-t" : ""}`}
-                style={index > 0 ? { borderColor: "var(--color-border)" } : undefined}
+                title={t(item.description)}
+                className="levanta flex min-h-[6.5rem] flex-col items-start gap-2 rounded-(--radius-card) border bg-(--color-surface) p-3 text-left shadow-(--shadow-card) active:bg-(--color-surface-muted)"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--color-navigation)/10">
-                  <item.icon size={19} className="text-(--color-link)" aria-hidden="true" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-(--color-brand-soft)">
+                  <item.icon size={20} className="text-(--color-link)" aria-hidden="true" />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-(--color-text)">{t(item.label)}</span>
-                  <span className="block truncate text-xs text-(--color-text-muted)">{t(item.description)}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold leading-tight text-(--color-text)">{t(item.label)}</span>
+                  <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-(--color-text-muted)">{t(item.description)}</span>
                 </span>
-                <ChevronRight size={18} className="flecha-avanza shrink-0 text-(--color-text-muted)" aria-hidden="true" />
               </button>
             ))}
           </div>
         </section>
       ))}
-      </div>
     </div>
   );
 }
