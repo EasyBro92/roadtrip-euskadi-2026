@@ -19,6 +19,12 @@ export interface SugerenciaParada {
   relevancia?: number;
 }
 
+/** En qué va la búsqueda, para enseñarlo mientras se espera. */
+export type FaseGeneracion = "lugar" | "ruta" | "sitios" | "orden";
+
+/** Recibe cada fase al empezar; `avance` (0–1) sólo en las que tienen varios pasos. */
+export type AlAvanzar = (fase: FaseGeneracion, avance?: number) => void;
+
 export interface PeticionEntre {
   origen: string;
   destino: string;
@@ -77,24 +83,39 @@ interface ElementoOverpass {
  * 2. Hay que pedir `relation` además de `node` y `way`. Sin ella se perdían
  *    doce sitios en Madrid, **incluidos el Prado, el Reina Sofía y el Thyssen**.
  */
-function consultaPara(interes: Interes, centro: Coordinates, radio: number): string {
-  const { osm } = FILTROS[interes];
-  const cerca = `(around:${radio},${centro.latitude},${centro.longitude})`;
-  const partes = ["node", "way", "relation"].map((tipo) => `${tipo}${osm}["wikidata"]["name"]${cerca};`).join("");
-  return `[out:json][timeout:25];(${partes});out center 40;`;
+function bloqueDe(interes: Interes, cerca: string, limite: number): string {
+  const partes = ["node", "way", "relation"].map((tipo) => `${tipo}${FILTROS[interes].osm}["wikidata"]["name"]${cerca};`).join("");
+  return `(${partes});out center ${limite};`;
 }
 
-async function buscarInteres(interes: Interes, centro: Coordinates, radio: number): Promise<SugerenciaParada[]> {
-  const res = await fetch(OVERPASS, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: `data=${encodeURIComponent(consultaPara(interes, centro, radio))}`,
-  });
-  if (!res.ok) throw new Error(`Overpass respondió ${res.status}`);
+/**
+ * Todos los intereses en **una sola petición**, con un `out` por interés.
+ *
+ * Antes iba una petición por interés, una detrás de otra: con cuatro
+ * intereses eran cuatro viajes a un servidor que a menudo hace cola, y la
+ * pantalla se quedaba un buen rato en "Buscando sitios…". Con un `out` por
+ * bloque cada interés conserva su tope de 40, así que el reparto no cambia,
+ * y Overpass lo atiende como una sola consulta, que además le pesa menos.
+ */
+export function consultaPorIntereses(intereses: Interes[], centro: Coordinates, radio: number): string {
+  const cerca = `(around:${radio},${centro.latitude},${centro.longitude})`;
+  return `[out:json][timeout:40];${intereses.map((i) => bloqueDe(i, cerca, 40)).join("")}`;
+}
+
+async function buscarIntereses(intereses: Interes[], centro: Coordinates, radio: number): Promise<SugerenciaParada[]> {
+  let res: Response;
+  try {
+    res = await fetch(OVERPASS, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `data=${encodeURIComponent(consultaPorIntereses(intereses, centro, radio))}`,
+    });
+  } catch {
+    throw new Error("No hay conexión con OpenStreetMap. Comprueba la cobertura y vuelve a intentarlo.");
+  }
+  if (!res.ok) throw new Error("OpenStreetMap está saturado ahora mismo. Vuelve a intentarlo en un minuto.");
 
   const datos: { elements: ElementoOverpass[] } = await res.json();
-  const { categoria, minutos } = FILTROS[interes];
-
   const vistos = new Set<string>();
   const encontradas: SugerenciaParada[] = [];
 
@@ -102,17 +123,17 @@ async function buscarInteres(interes: Interes, centro: Coordinates, radio: numbe
     const nombre = el.tags?.name;
     const lat = el.lat ?? el.center?.lat;
     const lon = el.lon ?? el.center?.lon;
-    if (!nombre || lat == null || lon == null) continue;
-    // El mismo sitio aparece a veces como nodo y como relación.
-    if (vistos.has(nombre)) continue;
+    const interes = el.tags ? interesDe(el.tags, intereses) : null;
+    // El mismo sitio aparece a veces como nodo y como relación, o en dos intereses.
+    if (!nombre || lat == null || lon == null || !interes || vistos.has(nombre)) continue;
     vistos.add(nombre);
 
     encontradas.push({
       name: nombre,
-      category: categoria,
+      category: FILTROS[interes].categoria,
       coordinates: { latitude: lat, longitude: lon },
       dayIndex: 1,
-      recommendedDurationMinutes: minutos,
+      recommendedDurationMinutes: FILTROS[interes].minutos,
       wikidataId: el.tags?.wikidata,
     });
   }
@@ -249,12 +270,14 @@ export const ItineraryGeneratorService = {
    * hay servicio de rutas), repartidos en N tramos: cada día ve lo de su
    * tramo. Sale de A el primer día y llega a B el último.
    */
-  async generateEntre(peticion: PeticionEntre): Promise<{ paradas: SugerenciaParada[]; km: number | null }> {
+  async generateEntre(peticion: PeticionEntre, alAvanzar: AlAvanzar = () => {}): Promise<{ paradas: SugerenciaParada[]; km: number | null }> {
+    alAvanzar("lugar");
     const [a] = await GeocodingService.search(peticion.origen, { limit: 1 });
     if (!a) throw new Error(`No encuentro "${peticion.origen}".`);
     const [b] = await GeocodingService.search(peticion.destino, { limit: 1 });
     if (!b) throw new Error(`No encuentro "${peticion.destino}".`);
 
+    alAvanzar("ruta");
     const tramo = await RoutingService.routeBetweenStops({ fromStopId: "origen", toStopId: "destino", from: a.coordinates, to: b.coordinates });
     const trayecto = tramo.geometry.length >= 2 ? tramo.geometry : [a.coordinates, b.coordinates];
 
@@ -264,7 +287,8 @@ export const ItineraryGeneratorService = {
     const candidatas: (SugerenciaParada & { progreso: number })[] = [];
     const vistos = new Set<string>();
     // En serie, como en `generate`: Overpass es un servidor donado.
-    for (const { punto, progreso } of muestras) {
+    for (const [n, { punto, progreso }] of muestras.entries()) {
+      alAvanzar("sitios", n / muestras.length);
       try {
         const res = await fetch(OVERPASS, {
           method: "POST",
@@ -295,6 +319,7 @@ export const ItineraryGeneratorService = {
       }
     }
 
+    alAvanzar("orden");
     // La relevancia se pide en bloques de 50, que es lo que admite Wikidata.
     for (let i = 0; i < candidatas.length; i += 50) await puntuarPorRelevancia(candidatas.slice(i, i + 50));
 
@@ -322,7 +347,8 @@ export const ItineraryGeneratorService = {
    * no una guía: sale de datos abiertos, que aciertan en qué hay y dónde, pero
    * no ordenan por calidad más allá de tener artículo en Wikipedia.
    */
-  async generate(peticion: PeticionItinerario): Promise<{ centro: Coordinates; paradas: SugerenciaParada[] }> {
+  async generate(peticion: PeticionItinerario, alAvanzar: AlAvanzar = () => {}): Promise<{ centro: Coordinates; paradas: SugerenciaParada[] }> {
+    alAvanzar("lugar");
     const lugares = await GeocodingService.search(peticion.destino, { limit: 1 });
     if (lugares.length === 0) throw new Error(`No encuentro "${peticion.destino}".`);
     const centro = lugares[0].coordinates;
@@ -330,18 +356,11 @@ export const ItineraryGeneratorService = {
     const radio = RADIO_M[peticion.transporte];
     const intereses = peticion.intereses.length > 0 ? peticion.intereses : (["cultura", "monumentos"] as Interes[]);
 
-    // En serie y no en paralelo: Overpass es un servidor donado y lanzarle
-    // seis consultas a la vez es justo lo que pide no hacer.
-    const candidatas: SugerenciaParada[] = [];
-    for (const interes of intereses) {
-      try {
-        candidatas.push(...(await buscarInteres(interes, centro, radio)));
-      } catch {
-        // Un interés sin resultados no debe tumbar el resto del itinerario.
-      }
-    }
+    alAvanzar("sitios");
+    const candidatas = await buscarIntereses(intereses, centro, radio);
     if (candidatas.length === 0) return { centro, paradas: [] };
 
+    alAvanzar("orden");
     await puntuarPorRelevancia(candidatas);
 
     const porDia = PARADAS_POR_DIA[peticion.ritmo];
