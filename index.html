@@ -4,8 +4,17 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#003B95" />
+    <!--
+      Sin viewport-fit=cover a propósito (2026-12-07). Con él, Chrome en
+      Android abre la app instalada "de borde a borde": dibuja la página por
+      debajo de la barra de estado y de la de navegación del sistema, y en el
+      móvil de Isidro esas zonas no se descontaban (env(safe-area-inset-*)
+      valía 0). Resultado: la barra de abajo de la app quedaba tapada y la
+      cabecera del inicio, metida bajo la hora y la batería. Sin cover, el
+      navegador deja la página entre las dos barras del sistema.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c3866" />
     <meta name="description" content="Easy Travel: planificador de viajes por carretera con mapa, itinerario, diario, copiloto y gestor de gastos. Funciona sin conexión." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
