@@ -24,14 +24,20 @@
   --text-base: 1.0625rem;
   --text-base--line-height: 1.5rem;
 
-  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /*
+   * 2026-12-07, "más personalidad": Isidro eligió mezclar el diseño de
+   * entonces con la dirección "Verano". Texto en Nunito (redonda y muy
+   * legible) y títulos en Fredoka (amable, con carácter).
+   */
+  --font-sans: "Nunito Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-titulos: "Fredoka Variable", "Nunito Variable", system-ui, sans-serif;
 
-  --color-bg: #f5f7fa;
+  --color-bg: #f6f7fb;
   --color-surface: #ffffff;
-  --color-surface-muted: #eef2f6;
+  --color-surface-muted: #edf1f8;
   --color-text: #15202e;
   --color-text-muted: #56606d;
-  --color-border: #dfe4ea;
+  --color-border: #e1e6ef;
 
   /*
    * Identidad propia, con el aire de una app de reservas.
@@ -42,12 +48,12 @@
    * marca lo importante— con tonos propios. El marino tira a océano (más
    * verde), el acento es ámbar anaranjado y el azul de acción, más profundo.
    */
-  --color-navigation: #1560d4;
+  --color-navigation: #1d5fd6;
   --color-brand: #0c3866;
   --color-brand-strong: #062445;
-  --color-brand-soft: #e8f0fb;
-  --color-accent: #ffa41b;
-  --color-accent-soft: #fff4e0;
+  --color-brand-soft: #e6effc;
+  --color-accent: #ffc93c;
+  --color-accent-soft: #fff1dc;
   /*
    * El azul cuando es TEXTO, no fondo.
    *
@@ -56,7 +62,7 @@
    * enlaces que se leen de noche en un coche. Como fondo de botón sigue
    * valiendo el original, porque encima lleva texto blanco.
    */
-  --color-link: #1560d4;
+  --color-link: #1d5fd6;
   --color-progress: #16a34a;
   --color-nature: #14b8a6;
   --color-gastronomy: #f97316;
@@ -71,19 +77,23 @@
   --color-cancelled: #ef4444;
 
   /*
-   * Esquinas más rectas que antes (eran de Google Maps, 22 px): las tarjetas
-   * de una app de reservas son casi cuadradas y eso las hace parecer serias.
-   * Las utilidades de Tailwind (rounded-xl, rounded-2xl…) bajan con ellas.
+   * Esquinas redondas y sombras teñidas de azul (de "Verano"): la app deja
+   * de parecer una web de reservas y gana un aire más de vacaciones. Las
+   * utilidades de Tailwind (rounded-xl, rounded-2xl…) siguen a estos valores.
    */
-  --radius-card: 0.875rem;
-  --radius-control: 0.625rem;
-  --radius-sheet: 1.25rem;
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.875rem;
-  --radius-3xl: 1.125rem;
-  --shadow-card: 0 1px 2px rgba(12, 40, 80, 0.06), 0 4px 14px rgba(12, 40, 80, 0.08);
-  --shadow-hover: 0 2px 4px rgba(12, 40, 80, 0.08), 0 14px 32px rgba(12, 40, 80, 0.16);
+  --radius-card: 1.375rem;
+  --radius-control: 0.875rem;
+  --radius-sheet: 1.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.625rem;
+  --shadow-card: 0 2px 4px rgba(21, 96, 212, 0.05), 0 10px 24px rgba(21, 96, 212, 0.09);
+  --shadow-hover: 0 4px 8px rgba(21, 96, 212, 0.08), 0 18px 36px rgba(21, 96, 212, 0.18);
   --shadow-sheet: 0 -4px 24px rgba(12, 40, 80, 0.14);
+
+  /* Cabeceras: atardecer sobre el mar, del marino de siempre al coral. */
+  --fondo-cabecera: linear-gradient(160deg, #0c3866 0%, #2a55c8 45%, #8a3fb5 75%, #ff7a45 110%);
+  --fondo-barra: linear-gradient(90deg, #0c3866, #2a55c8 55%, #8a3fb5 85%, #e8556a);
 
   /* Ancho máximo del contenido en el ordenador: más ancho se lee mal. */
   --ancho-contenido: 1180px;
@@ -141,6 +151,10 @@
   --color-brand-strong: #051629;
   --color-brand-soft: #142a44;
   --color-accent-soft: #3a2a10;
+
+  /* El atardecer de noche: los mismos tonos, apagados para no deslumbrar. */
+  --fondo-cabecera: linear-gradient(160deg, #061a33 0%, #142c6b 45%, #3d1f5e 78%, #6b2a3a 110%);
+  --fondo-barra: linear-gradient(90deg, #061a33, #142c6b 55%, #3d1f5e 85%, #5a2236);
 
   /* Sólo profundidad: el filo lo pone el borde. */
   --shadow-card: 0 2px 4px rgba(0, 0, 0, 0.5), 0 12px 28px rgba(0, 0, 0, 0.55);

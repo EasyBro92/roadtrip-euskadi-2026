@@ -25,7 +25,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t("Navegación principal")}
-      className="safe-bottom safe-x flex shrink-0 items-stretch justify-around border-t bg-(--color-surface) lg:hidden"
+      className="nav-inferior safe-bottom safe-x flex shrink-0 items-stretch justify-around border-t bg-(--color-surface) lg:hidden"
       // La barra ocupa todo el ancho a propósito: solo necesita el recorte
       // real del dispositivo, no el margen de lectura de las páginas.
       style={{ borderColor: "var(--color-border)", "--safe-x-min": "0px" } as React.CSSProperties}

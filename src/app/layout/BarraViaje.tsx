@@ -27,7 +27,7 @@ export function BarraViaje() {
   const openModal = useUIStore((s) => s.openModal);
 
   return (
-    <header className="safe-top relative z-[700] shrink-0 bg-(--color-brand) text-white">
+    <header className="barra-viaje safe-top relative z-[700] shrink-0 bg-(--color-brand) text-white">
       {/* Móvil */}
       <div className="safe-x flex h-13 items-center gap-1 lg:hidden" style={{ "--safe-x-min": "0.5rem" } as React.CSSProperties}>
         <button

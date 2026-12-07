@@ -1,0 +1,59 @@
+/*
+ * Personalidad (2026-12-07): mezcla del diseño de antes con "Verano".
+ *
+ * Isidro vio el rediseño tipo app de reservas "igual que siempre" y, entre
+ * cuatro direcciones (capturas en capturas/personalidad/), eligió mezclar la
+ * actual con la vibrante. Los colores viven en theme.css; aquí van los
+ * detalles con forma: títulos en Fredoka, cabeceras en degradado de
+ * atardecer, buscador en píldora y la barra de abajo flotando.
+ */
+:is(h1, h2, h3) {
+  font-family: var(--font-titulos);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.cabecera-marca {
+  background: var(--fondo-cabecera);
+  border-radius: 0 0 2.25rem 2.25rem;
+}
+.cabecera-marca h1 {
+  font-size: 2.1rem;
+}
+@media (min-width: 1024px) {
+  .cabecera-marca h1 {
+    font-size: 3rem;
+  }
+}
+/* El buscador de la portada, en píldora con el borde de sol. */
+.cabecera-marca > button.border-\(--color-accent\) {
+  border-radius: 999px;
+  padding-left: 1.4rem;
+}
+.cabecera-marca .luz-1 {
+  background: rgba(255, 201, 60, 0.5);
+}
+.cabecera-marca .luz-2 {
+  background: rgba(64, 224, 208, 0.4);
+}
+
+.barra-viaje {
+  background: var(--fondo-barra);
+}
+
+/* La barra de abajo flota sobre el contenido, como una isla. */
+.nav-inferior {
+  margin: 0 0.6rem 0.6rem;
+  border: none;
+  border-radius: 1.5rem;
+  box-shadow: 0 10px 30px rgba(12, 56, 102, 0.2);
+}
+.nav-inferior .pildora-entra {
+  background: linear-gradient(90deg, #e3ecff, #f3e6ff);
+}
+:root[data-theme="dark"] .nav-inferior {
+  box-shadow: 0 0 0 1px var(--color-border), 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+:root[data-theme="dark"] .nav-inferior .pildora-entra {
+  background: linear-gradient(90deg, rgba(138, 180, 248, 0.18), rgba(170, 120, 230, 0.18));
+}
