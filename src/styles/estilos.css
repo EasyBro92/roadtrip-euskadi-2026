@@ -1,427 +1,59 @@
 /*
- * Cuatro direcciones visuales para elegir (vista previa, 2026-12-07).
+ * Personalidad (2026-12-07): mezcla del diseño de antes con "Verano".
  *
- * Isidro vio el rediseño "igual que siempre" y pidió más personalidad. Cada
- * dirección cambia los tokens del tema (colores, letra, esquinas, sombras) y
- * añade un detalle propio a la cabecera, la barra del viaje y la barra de
- * abajo. Se activan con ?estilo=<nombre> (ver main.tsx). Sólo modo claro.
+ * Isidro vio el rediseño tipo app de reservas "igual que siempre" y, entre
+ * cuatro direcciones (capturas en capturas/personalidad/), eligió mezclar la
+ * actual con la vibrante. Los colores viven en theme.css; aquí van los
+ * detalles con forma: títulos en Fredoka, cabeceras en degradado de
+ * atardecer, buscador en píldora y la barra de abajo flotando.
  */
-
-/* ------------------------------------------------------------------ */
-/* Común                                                               */
-/* ------------------------------------------------------------------ */
-:root[data-estilo] body {
-  font-family: var(--font-sans);
-}
-:root[data-estilo] :is(h1, h2, h3) {
-  font-family: var(--font-titulos, var(--font-sans));
-}
-:root[data-estilo] .cabecera-marca {
-  background: var(--fondo-cabecera, var(--color-brand));
-}
-:root[data-estilo] .barra-viaje {
-  background: var(--fondo-barra, var(--color-brand));
-}
-
-/* ------------------------------------------------------------------ */
-/* 1. NORTE: inspiración vasca                                         */
-/* Verde y rojo de la ikurriña sobre papel crema, letra ancha y        */
-/* rotunda como los rótulos de un frontón, esquinas casi rectas y un   */
-/* lauburu de marca de agua.                                           */
-/* ------------------------------------------------------------------ */
-:root[data-estilo="norte"] {
-  --font-sans: "Archivo Variable", system-ui, sans-serif;
-  --font-titulos: "Archivo Variable", system-ui, sans-serif;
-
-  --color-bg: #f5f0e6;
-  --color-surface: #fffdf8;
-  --color-surface-muted: #ede5d5;
-  --color-text: #1b231e;
-  --color-text-muted: #5b6159;
-  --color-border: #e0d6c2;
-
-  --color-brand: #0f4d33;
-  --color-brand-strong: #093723;
-  --color-brand-soft: #e1ede3;
-  --color-navigation: #c8102e;
-  --color-link: #b10e29;
-  --color-accent: #c8102e;
-  --color-accent-soft: #fbe3e6;
-  --color-pending: #0f4d33;
-
-  --radius-card: 0.375rem;
-  --radius-control: 0.25rem;
-  --radius-sheet: 0.75rem;
-  --radius-xl: 0.25rem;
-  --radius-2xl: 0.375rem;
-  --radius-3xl: 0.5rem;
-  --shadow-card: 0 1px 0 #e0d6c2, 0 3px 0 rgba(15, 77, 51, 0.07);
-  --shadow-hover: 0 2px 0 #d6cab2, 0 10px 22px rgba(15, 77, 51, 0.14);
-
-  --fondo-cabecera:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-110 -110 220 220'%3E%3Cg fill='%23ffffff' fill-opacity='0.09'%3E%3Cpath d='M0 0A25 25 0 0 1 0-50A25 25 0 0 0 0-100A50 50 0 0 0 0 0Z'/%3E%3Cpath transform='rotate(90)' d='M0 0A25 25 0 0 1 0-50A25 25 0 0 0 0-100A50 50 0 0 0 0 0Z'/%3E%3Cpath transform='rotate(180)' d='M0 0A25 25 0 0 1 0-50A25 25 0 0 0 0-100A50 50 0 0 0 0 0Z'/%3E%3Cpath transform='rotate(270)' d='M0 0A25 25 0 0 1 0-50A25 25 0 0 0 0-100A50 50 0 0 0 0 0Z'/%3E%3C/g%3E%3C/svg%3E")
-      right -70px top -40px / 300px 300px no-repeat,
-    #0f4d33;
-}
-[data-estilo="norte"] :is(h1, h2) {
-  font-stretch: 118%;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-[data-estilo="norte"] section > div:first-child > h2 {
-  text-transform: uppercase;
-  font-size: 1rem;
-  letter-spacing: 0.04em;
-}
-[data-estilo="norte"] section > div:first-child > h2::before {
-  content: "";
-  display: inline-block;
-  width: 0.65em;
-  height: 0.65em;
-  margin-right: 0.5em;
-  background: var(--color-navigation);
-  transform: rotate(45deg) translateY(-0.1em);
-}
-[data-estilo="norte"] .cabecera-marca {
-  border-radius: 0;
-  border-bottom: 6px solid var(--color-navigation);
-  box-shadow: inset 0 -9px 0 #fffdf8;
-}
-[data-estilo="norte"] .cabecera-marca .border-\(--color-accent\) {
-  border-color: var(--color-navigation);
-  border-width: 2px;
-  border-radius: 0.25rem;
-}
-[data-estilo="norte"] .luz-cabecera {
-  display: none;
-}
-[data-estilo="norte"] .barra-viaje {
-  border-bottom: 4px solid var(--color-navigation);
-}
-[data-estilo="norte"] .nav-inferior {
-  border-top: 3px solid var(--color-brand);
-}
-[data-estilo="norte"] .rounded-full:not(.leaflet-container *) {
-  border-radius: 0.3rem;
-}
-[data-estilo="norte"] .leaflet-container {
-  background: #e9e3d2;
-}
-
-/* ------------------------------------------------------------------ */
-/* 2. CARRETERA: road trip                                             */
-/* Asfalto, la raya amarilla discontinua y los paneles verdes de la    */
-/* autopista. Letra de las señales (Overpass) y títulos estrechos en   */
-/* mayúsculas como un cartel.                                          */
-/* ------------------------------------------------------------------ */
-:root[data-estilo="carretera"] {
-  --font-sans: "Overpass Variable", system-ui, sans-serif;
-  --font-titulos: "Barlow Condensed", "Overpass Variable", sans-serif;
-
-  --color-bg: #efefea;
-  --color-surface: #ffffff;
-  --color-surface-muted: #e6e6e0;
-  --color-text: #15171a;
-  --color-text-muted: #575b61;
-  --color-border: #d6d6ce;
-
-  --color-brand: #24282e;
-  --color-brand-strong: #16191d;
-  --color-brand-soft: #fff3c2;
-  --color-navigation: #0a6b47;
-  --color-link: #08603f;
-  --color-accent: #ffc400;
-  --color-accent-soft: #fff3c2;
-  --color-pending: #0a6b47;
-
-  --radius-card: 0.5rem;
-  --radius-control: 0.375rem;
-  --radius-sheet: 0.75rem;
-  --radius-xl: 0.375rem;
-  --radius-2xl: 0.5rem;
-  --radius-3xl: 0.75rem;
-  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.06);
-
-  --fondo-cabecera:
-    repeating-linear-gradient(90deg, #ffc400 0 34px, transparent 34px 60px) left 0 bottom 22px / 100% 5px no-repeat,
-    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.4px) 0 0 / 5px 5px,
-    linear-gradient(180deg, #2c3138, #1f2328);
-  --fondo-barra:
-    repeating-linear-gradient(90deg, #ffc400 0 22px, transparent 22px 40px) left 0 bottom 0 / 100% 3px no-repeat,
-    #24282e;
-}
-[data-estilo="carretera"] :is(h1, h2, h3) {
-  text-transform: uppercase;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-[data-estilo="carretera"] h1 {
-  font-size: 2.4rem;
-  line-height: 1;
-}
-[data-estilo="carretera"] h2 {
-  font-size: 1.45rem;
-}
-[data-estilo="carretera"] .cabecera-marca {
-  border-radius: 0;
-  padding-bottom: 3.25rem;
-}
-[data-estilo="carretera"] .cabecera-marca .border-\(--color-accent\) {
-  border-radius: 0.5rem;
-  border-width: 3px;
-  box-shadow: 0 0 0 3px #24282e, 0 0 0 5px #ffc400;
-}
-[data-estilo="carretera"] .luz-cabecera {
-  display: none;
-}
-/* Los botones principales, como un panel de autopista: verde con filo blanco. */
-[data-estilo="carretera"] .bg-\(--color-navigation\) {
-  box-shadow: inset 0 0 0 2px #0a6b47, inset 0 0 0 4px rgba(255, 255, 255, 0.85);
-}
-[data-estilo="carretera"] .nav-inferior {
-  background: #24282e;
-  border-top: 3px solid #ffc400;
-}
-[data-estilo="carretera"] .nav-inferior :is(.text-\(--color-text-muted\)) {
-  color: #a9adb3;
-}
-[data-estilo="carretera"] .nav-inferior :is(.text-\(--color-link\)) {
-  color: #ffc400;
-}
-[data-estilo="carretera"] .nav-inferior .pildora-entra {
-  background: rgba(255, 196, 0, 0.16);
-}
-[data-estilo="carretera"] .leaflet-container {
-  background: #e4e4dd;
-}
-
-/* ------------------------------------------------------------------ */
-/* 3. CUADERNO: diario de viaje / editorial                            */
-/* Papel, tinta y terracota. Títulos con serifa (Fraunces) y cursiva,  */
-/* sin sombras: líneas finas como una revista, y una ruta dibujada a   */
-/* mano con chinchetas en la cabecera.                                 */
-/* ------------------------------------------------------------------ */
-:root[data-estilo="cuaderno"] {
-  --font-titulos: "Fraunces Variable", Georgia, serif;
-
-  --color-bg: #f3ece0;
-  --color-surface: #fbf7f0;
-  --color-surface-muted: #ebe2d2;
-  --color-text: #2a231e;
-  --color-text-muted: #6b5f55;
-  --color-border: #d8cab3;
-
-  --color-brand: #2b2622;
-  --color-brand-strong: #1c1916;
-  --color-brand-soft: #f2e2d3;
-  --color-navigation: #b0452a;
-  --color-link: #9c3c22;
-  --color-accent: #dba54a;
-  --color-accent-soft: #f6e8cc;
-  --color-pending: #b0452a;
-
-  --radius-card: 0.25rem;
-  --radius-control: 0.25rem;
-  --radius-sheet: 0.5rem;
-  --radius-xl: 0.25rem;
-  --radius-2xl: 0.25rem;
-  --radius-3xl: 0.375rem;
-  --shadow-card: none;
-  --shadow-hover: 0 1px 0 #2b2622, 0 6px 16px rgba(43, 38, 34, 0.12);
-
-  --fondo-cabecera:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 220'%3E%3Cpath d='M-10 170 C 60 120, 110 200, 180 140 S 300 40, 410 70' fill='none' stroke='%23f3ece0' stroke-opacity='0.28' stroke-width='2' stroke-dasharray='2 9' stroke-linecap='round'/%3E%3Cg fill='%23dba54a'%3E%3Ccircle cx='180' cy='140' r='6'/%3E%3Ccircle cx='330' cy='52' r='6'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f3ece0' stroke-opacity='0.3'%3E%3Ccircle cx='180' cy='140' r='12'/%3E%3Ccircle cx='330' cy='52' r='12'/%3E%3C/g%3E%3C/svg%3E")
-      right -60px bottom -30px / 460px 253px no-repeat,
-    #2b2622;
-}
-[data-estilo="cuaderno"] :is(h1, h2, h3) {
-  font-weight: 600;
-  font-variation-settings: "SOFT" 60, "WONK" 1;
-  letter-spacing: -0.01em;
-}
-[data-estilo="cuaderno"] h1 {
-  font-style: italic;
-  font-weight: 500;
-  font-size: 2.2rem;
-}
-[data-estilo="cuaderno"] section > div:first-child > h2 {
-  font-size: 1.4rem;
-  font-style: italic;
-  font-weight: 500;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid var(--color-text);
-  flex: 1;
-}
-[data-estilo="cuaderno"] .cabecera-marca {
-  border-radius: 0;
-}
-[data-estilo="cuaderno"] .cabecera-marca .border-\(--color-accent\) {
-  border-width: 1px;
-  border-color: #fbf7f0;
-  border-radius: 0.25rem;
-  background: #fbf7f0;
-  box-shadow: 4px 4px 0 var(--color-accent);
-}
-[data-estilo="cuaderno"] .luz-cabecera {
-  display: none;
-}
-[data-estilo="cuaderno"] .border,
-[data-estilo="cuaderno"] [class*="shadow-(--shadow-card)"] {
-  border-color: var(--color-border);
-}
-[data-estilo="cuaderno"] .nav-inferior {
-  background: #fbf7f0;
-  border-top: 1px solid var(--color-text);
-}
-[data-estilo="cuaderno"] .nav-inferior .pildora-entra {
-  background: transparent;
-  border-bottom: 2px solid var(--color-navigation);
-  border-radius: 0;
-}
-[data-estilo="cuaderno"] .leaflet-container {
-  background: #ece3d2;
-}
-[data-estilo="cuaderno"] .leaflet-tile-pane {
-  filter: sepia(0.35) saturate(0.85);
-}
-
-/* ------------------------------------------------------------------ */
-/* 4. VERANO: vibrante y lúdica                                        */
-/* Degradado de puesta de sol, todo muy redondo, letra amable          */
-/* (Fredoka en títulos, Nunito en el texto) y sombras de color.        */
-/* ------------------------------------------------------------------ */
-:root[data-estilo="verano"] {
-  --font-sans: "Nunito Variable", system-ui, sans-serif;
-  --font-titulos: "Fredoka Variable", "Nunito Variable", sans-serif;
-
-  --color-bg: #fff5ee;
-  --color-surface: #ffffff;
-  --color-surface-muted: #ffe9de;
-  --color-text: #2b1738;
-  --color-text-muted: #6c5877;
-  --color-border: #f6dcd0;
-
-  --color-brand: #6a2fb8;
-  --color-brand-strong: #4b1f86;
-  --color-brand-soft: #ffe4ef;
-  --color-navigation: #d6286e;
-  --color-link: #c21d5f;
-  --color-accent: #ffd23f;
-  --color-accent-soft: #fff3c4;
-  --color-pending: #d6286e;
-
-  --radius-card: 1.5rem;
-  --radius-control: 1rem;
-  --radius-sheet: 2rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 1.75rem;
-  --shadow-card: 0 2px 4px rgba(214, 40, 110, 0.06), 0 10px 24px rgba(214, 40, 110, 0.1);
-  --shadow-hover: 0 4px 8px rgba(214, 40, 110, 0.1), 0 18px 36px rgba(106, 47, 184, 0.2);
-
-  --fondo-cabecera: linear-gradient(135deg, #ff7a45 0%, #e8336f 48%, #6a2fb8 100%);
-  --fondo-barra: linear-gradient(90deg, #e8336f, #6a2fb8);
-}
-[data-estilo="verano"] :is(h1, h2, h3) {
+:is(h1, h2, h3) {
+  font-family: var(--font-titulos);
   font-weight: 600;
   letter-spacing: 0;
 }
-[data-estilo="verano"] h1 {
-  font-size: 2.15rem;
-}
-[data-estilo="verano"] .cabecera-marca {
-  border-radius: 0 0 2.5rem 2.5rem;
-}
-[data-estilo="verano"] .cabecera-marca .border-\(--color-accent\) {
-  border-radius: 999px;
-  border-width: 4px;
-  padding-left: 1.4rem;
-}
-[data-estilo="verano"] .luz-1 {
-  background: rgba(255, 210, 63, 0.55);
-}
-[data-estilo="verano"] .luz-2 {
-  background: rgba(64, 224, 208, 0.45);
-  width: 200px;
-  height: 200px;
-}
-[data-estilo="verano"] .nav-inferior {
-  margin: 0 0.6rem 0.6rem;
-  border: none;
-  border-radius: 1.5rem;
-  box-shadow: 0 10px 30px rgba(106, 47, 184, 0.22);
-}
-[data-estilo="verano"] .nav-inferior .pildora-entra {
-  background: linear-gradient(90deg, #ffe0ea, #efe3ff);
-}
-[data-estilo="verano"] .leaflet-container {
-  background: #fdeee6;
-}
 
-/* ------------------------------------------------------------------ */
-/* 5. MEZCLA: Verano + el diseño de ahora (lo pidió Isidro 2026-12-07) */
-/* Se quedan los azules y el ámbar de siempre; de Verano vienen las    */
-/* formas redondas, la letra amable, las sombras de color, la barra de */
-/* abajo flotante y un toque de atardecer en la cabecera.              */
-/* ------------------------------------------------------------------ */
-:root:is([data-estilo="mezcla"], [data-estilo="mezcla2"]) {
-  --font-sans: "Nunito Variable", system-ui, sans-serif;
-  --font-titulos: "Fredoka Variable", "Nunito Variable", sans-serif;
-
-  --color-bg: #f6f7fb;
-  --color-surface-muted: #edf1f8;
-  --color-border: #e1e6ef;
-  --color-brand-soft: #e6effc;
-  --color-accent-soft: #fff1dc;
-
-  --radius-card: 1.375rem;
-  --radius-control: 0.875rem;
-  --radius-sheet: 1.75rem;
-  --radius-xl: 0.875rem;
-  --radius-2xl: 1.375rem;
-  --radius-3xl: 1.625rem;
-  --shadow-card: 0 2px 4px rgba(21, 96, 212, 0.05), 0 10px 24px rgba(21, 96, 212, 0.09);
-  --shadow-hover: 0 4px 8px rgba(21, 96, 212, 0.08), 0 18px 36px rgba(21, 96, 212, 0.18);
-
-  --fondo-cabecera:
-    radial-gradient(120% 90% at 100% 0%, rgba(255, 122, 69, 0.55), transparent 55%),
-    linear-gradient(150deg, #0c3866 0%, #1560d4 100%);
-  --fondo-barra: linear-gradient(90deg, #0c3866, #1560d4 75%, #3b6fe0);
-}
-[data-estilo^="mezcla"] :is(h1, h2, h3) {
-  font-weight: 600;
-  letter-spacing: 0;
-}
-[data-estilo^="mezcla"] h1 {
-  font-size: 2.1rem;
-}
-[data-estilo^="mezcla"] .cabecera-marca {
+.cabecera-marca {
+  background: var(--fondo-cabecera);
   border-radius: 0 0 2.25rem 2.25rem;
 }
-[data-estilo^="mezcla"] .cabecera-marca .border-\(--color-accent\) {
+.cabecera-marca h1 {
+  font-size: 2.1rem;
+}
+@media (min-width: 1024px) {
+  .cabecera-marca h1 {
+    font-size: 3rem;
+  }
+}
+/* El buscador de la portada, en píldora con el borde de sol. */
+.cabecera-marca > button.border-\(--color-accent\) {
   border-radius: 999px;
   padding-left: 1.4rem;
 }
-[data-estilo^="mezcla"] .luz-1 {
-  background: rgba(255, 164, 27, 0.45);
+.cabecera-marca .luz-1 {
+  background: rgba(255, 201, 60, 0.5);
 }
-[data-estilo^="mezcla"] .luz-2 {
-  background: rgba(255, 105, 140, 0.35);
+.cabecera-marca .luz-2 {
+  background: rgba(64, 224, 208, 0.4);
 }
-[data-estilo^="mezcla"] .nav-inferior {
+
+.barra-viaje {
+  background: var(--fondo-barra);
+}
+
+/* La barra de abajo flota sobre el contenido, como una isla. */
+.nav-inferior {
   margin: 0 0.6rem 0.6rem;
   border: none;
   border-radius: 1.5rem;
   box-shadow: 0 10px 30px rgba(12, 56, 102, 0.2);
 }
-
-/* Variante con más Verano: atardecer sobre el mar en las cabeceras y amarillo sol. */
-:root[data-estilo="mezcla2"] {
-  --color-accent: #ffc93c;
-  --color-navigation: #1d5fd6;
-  --fondo-cabecera: linear-gradient(160deg, #0c3866 0%, #2a55c8 45%, #8a3fb5 75%, #ff7a45 110%);
-  --fondo-barra: linear-gradient(90deg, #0c3866, #2a55c8 55%, #8a3fb5 85%, #e8556a);
+.nav-inferior .pildora-entra {
+  background: linear-gradient(90deg, #e3ecff, #f3e6ff);
 }
-[data-estilo="mezcla2"] .luz-1 { background: rgba(255, 201, 60, 0.5); }
-[data-estilo="mezcla2"] .luz-2 { background: rgba(64, 224, 208, 0.4); }
-[data-estilo="mezcla2"] .nav-inferior .pildora-entra { background: linear-gradient(90deg, #e3ecff, #f3e6ff); }
+:root[data-theme="dark"] .nav-inferior {
+  box-shadow: 0 0 0 1px var(--color-border), 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+:root[data-theme="dark"] .nav-inferior .pildora-entra {
+  background: linear-gradient(90deg, rgba(138, 180, 248, 0.18), rgba(170, 120, 230, 0.18));
+}
