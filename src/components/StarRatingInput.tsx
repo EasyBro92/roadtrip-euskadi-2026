@@ -48,7 +48,7 @@ export function StarRatingInput({ tipo, targetId, nombre, size = 22, etiqueta = 
             onClick={() => pulsar(n)}
             aria-label={`${n} de 5 estrellas`}
             aria-pressed={marcada}
-            className="touch-manipulation p-0.5 transition-transform active:scale-90"
+            className="control-compacto touch-manipulation p-0.5 transition-transform active:scale-90"
           >
             <Star
               size={size}

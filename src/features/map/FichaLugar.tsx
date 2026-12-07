@@ -159,7 +159,7 @@ export function FichaLugar() {
 
         <button
           onClick={anadir}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--color-navigation) text-sm font-semibold text-white shadow-(--shadow-card)"
+          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-(--radius-control) boton-brillo bg-(--color-navigation) text-sm font-semibold text-white shadow-(--shadow-card)"
         >
           <Plus size={18} aria-hidden="true" /> Añadir al viaje
         </button>

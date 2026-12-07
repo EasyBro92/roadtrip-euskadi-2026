@@ -1,6 +1,8 @@
+import { Logo } from "../components/Logo";
+import { EnlacesEscritorio } from "../app/layout/EnlacesEscritorio";
 import { ArrowLeft, BedDouble, Car, Download, Gauge, MapPinned, Pencil, Settings, Share2, Trophy, Users, Wallet, MapPin } from "lucide-react";
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { StatCard } from "../components/StatCard";
 import { useTripStats } from "../hooks/useTripStats";
 import { useTripStore } from "../stores/useTripStore";
@@ -30,13 +32,13 @@ export function WelcomePage() {
     <div className="app-shell safe-top overflow-y-auto bg-(--color-bg)">
       {/* Portada con una foto real del viaje (la de mayor valor fotográfico)
           y degradado oscuro para que el texto blanco siempre se lea. */}
-      <div className="relative flex h-72 shrink-0 flex-col justify-end overflow-hidden">
+      <div className="relative flex h-72 shrink-0 flex-col justify-end overflow-hidden lg:h-[22rem]">
         <div
-          className="absolute inset-0 bg-cover bg-center"
+          className="acercamiento-lento absolute inset-0 bg-cover bg-center"
           style={
             heroImage
               ? { backgroundImage: `url("${heroImage}")` }
-              : { background: "linear-gradient(160deg, #006ce4 0%, #003b95 55%, #00224f 100%)" }
+              : { background: "linear-gradient(160deg, #1f6fd8 0%, #0c3866 55%, #062445 100%)" }
           }
           aria-hidden="true"
         />
@@ -47,16 +49,24 @@ export function WelcomePage() {
         <button
           onClick={() => navigate("/viajes")}
           aria-label="Volver al inicio"
-          className="safe-top absolute left-3 top-3 flex h-10 w-10 touch-manipulation items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-transform active:scale-95"
+          className="safe-top absolute left-3 top-3 flex h-10 w-10 touch-manipulation items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-transform active:scale-95 lg:hidden"
         >
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
+
+        {/* En el ordenador, la barra de la web encima de la foto: marca y accesos. */}
+        <div className="safe-x absolute inset-x-0 top-0 hidden items-center justify-between gap-4 bg-gradient-to-b from-black/45 to-transparent pb-8 pt-4 lg:flex">
+          <Link to="/viajes" aria-label="Easy Travel: ir al inicio">
+            <Logo />
+          </Link>
+          <EnlacesEscritorio />
+        </div>
 
         <div className="safe-x relative pb-7 text-white">
           <p className="text-sm font-medium opacity-90">
             {formatDateLong(trip.startDate)} — {formatDateLong(trip.endDate)}
           </p>
-          <h1 className="mt-1 text-3xl font-medium tracking-tight">{trip.name}</h1>
+          <h1 className="aparece-arriba mt-1 text-3xl font-extrabold tracking-tight lg:text-5xl">{trip.name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
             <span className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 backdrop-blur-sm">
               <Users size={13} aria-hidden="true" /> {trip.travelers.length} viajeros
@@ -75,10 +85,10 @@ export function WelcomePage() {
       {/* El panel sube 28px sobre la foto (-mt-7) con esquinas de 28px de
           radio. Con pt-6 el botón caía dentro de esa curva y pisaba la foto:
           hace falta separarlo más que el propio radio para que quede limpio. */}
-      <div className="safe-x -mt-7 rounded-t-[28px] bg-(--color-bg) pt-10 pb-6">
+      <div className="safe-x cascada -mt-7 rounded-t-[28px] bg-(--color-bg) pt-10 pb-6 lg:mt-0 lg:rounded-none lg:pt-8">
         {/* Acción principal arriba del todo, como el botón de indicaciones de Google. */}
         <button
-          className="w-full rounded-full bg-(--color-navigation) py-3.5 text-center text-base font-medium text-white shadow-(--shadow-card) transition-transform active:scale-[0.98]"
+          className="boton-brillo w-full rounded-(--radius-control) bg-(--color-navigation) py-3.5 text-center text-base font-bold text-white shadow-(--shadow-card) transition-transform active:scale-[0.98] lg:mx-auto lg:block lg:max-w-md"
           onClick={() => navigate("/mapa")}
         >
           {trip.currentStopId ? "Continuar el roadtrip" : "Comenzar roadtrip"}
@@ -92,7 +102,7 @@ export function WelcomePage() {
               <span className="text-(--color-text-muted)">{stats.progressPercentage}%</span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-(--color-surface-muted)">
-              <div className="h-full rounded-full bg-(--color-progress) transition-all" style={{ width: `${stats.progressPercentage}%` }} />
+              <div className="barra-llena h-full rounded-full bg-(--color-progress) transition-all" style={{ width: `${stats.progressPercentage}%` }} />
             </div>
             <p className="mt-1.5 text-xs text-(--color-text-muted)">
               {stats.visitedStops} de {stats.totalStops} paradas visitadas
@@ -100,7 +110,7 @@ export function WelcomePage() {
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-3 gap-2.5">
+        <div className="mt-4 grid grid-cols-3 gap-2.5 lg:grid-cols-6 lg:gap-4">
           {/* Cada tarjeta lleva a la pantalla de la que sale el dato. */}
           <StatCard icon={MapPinned} label="Días" value={String(stats.totalDays)} to="/itinerario" />
           <StatCard icon={Gauge} label="Km estimados" value={`${stats.estimatedKm}`} to="/mapa" />
@@ -116,7 +126,7 @@ export function WelcomePage() {
           <StatCard icon={Settings} label="Preparado" value={`${stats.checklistPercentage}%`} to="/mas/checklist" />
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
           <ActionButton icon={Pencil} label="Editar itinerario" onClick={() => navigate("/itinerario")} />
           <ActionButton icon={Download} label="Descargar offline" onClick={() => navigate("/mas/offline")} />
           <ActionButton icon={Share2} label="Compartir" onClick={() => navigate("/mas/compartir")} />
@@ -132,7 +142,7 @@ function ActionButton({ icon: Icon, label, onClick }: { icon: typeof Pencil; lab
   return (
     <button
       onClick={onClick}
-      className="flex items-center justify-center gap-2 rounded-full border bg-(--color-surface) px-3 py-2.5 text-xs font-medium text-(--color-text) transition-transform active:scale-[0.97]"
+      className="levanta flex items-center justify-center gap-2 rounded-(--radius-control) border bg-(--color-surface) px-3 py-2.5 text-xs font-semibold text-(--color-text) transition-transform active:scale-[0.97] lg:py-3.5 lg:text-sm"
       style={{ borderColor: "var(--color-border)" }}
     >
       <Icon size={15} className="shrink-0 text-(--color-link)" aria-hidden="true" />

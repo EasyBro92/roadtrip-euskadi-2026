@@ -109,9 +109,9 @@ export function ReviewModal({ tipo, targetId, nombre }: { tipo: TipoValorado; ta
   }
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/40" onClick={closeModal}>
+    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/40 velo-entra lg:items-center lg:p-6" onClick={closeModal}>
       <div
-        className="safe-bottom max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-(--color-surface) p-5"
+        className="safe-bottom max-h-[88dvh] w-full max-w-lg overflow-y-auto hoja-modal rounded-t-[28px] bg-(--color-surface) p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
@@ -210,7 +210,7 @@ export function ReviewModal({ tipo, targetId, nombre }: { tipo: TipoValorado; ta
 
         <button
           onClick={guardar}
-          className="w-full rounded-full bg-(--color-navigation) py-3 text-sm font-medium text-white transition-transform active:scale-[0.98]"
+          className="w-full rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-3 text-sm font-medium text-white transition-transform active:scale-[0.98]"
         >
           Guardar reseña
         </button>

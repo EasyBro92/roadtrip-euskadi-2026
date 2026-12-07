@@ -1,3 +1,5 @@
+import { Logo } from "../components/Logo";
+import { EnlacesEscritorio } from "../app/layout/EnlacesEscritorio";
 import {
   ArrowLeft,
   Binoculars,
@@ -26,7 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CategoryThumb } from "../components/CategoryThumb";
 import { etiquetaParada } from "../features/itinerary/etiquetaParada";
 import {
@@ -108,7 +110,7 @@ function Opciones<T extends string>({
   return (
     <section className="mt-6">
       <h2 className="mb-2.5 text-base font-bold text-(--color-text)">{titulo}</h2>
-      <div role={multiple ? "group" : "radiogroup"} aria-label={titulo} className="grid grid-cols-3 gap-2">
+      <div role={multiple ? "group" : "radiogroup"} aria-label={titulo} className={`grid grid-cols-3 gap-2 ${multiple ? "lg:grid-cols-6" : ""}`}>
         {opciones.map((o) => {
           const activa = elegidas.includes(o.id);
           return (
@@ -362,17 +364,22 @@ export function GeneratePage() {
           <button
             onClick={() => navigate("/viajes")}
             aria-label="Volver al inicio"
-            className="-ml-1.5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
+            className="-ml-1.5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20 lg:hidden"
           >
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-white/85">
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-white/85 lg:hidden">
             <Wand2 size={15} aria-hidden="true" /> Crear con IA
           </span>
+          <Link to="/viajes" aria-label="Easy Travel: ir al inicio" className="hidden lg:block">
+            <Logo />
+          </Link>
+          <div className="flex-1" />
+          <EnlacesEscritorio />
         </div>
 
-        <h1 className="aparece-arriba relative mt-4 text-[1.75rem] font-extrabold leading-tight">Proponme un viaje</h1>
-        <p className="aparece-arriba relative mt-1 text-sm text-white/80" style={{ animationDelay: "60ms" }}>
+        <h1 className="aparece-arriba relative mt-4 text-[1.75rem] font-extrabold leading-tight lg:mt-10 lg:text-4xl lg:tracking-tight">Proponme un viaje</h1>
+        <p className="aparece-arriba relative mt-1 text-sm text-white/80 lg:text-lg" style={{ animationDelay: "60ms" }}>
           Dime a dónde vas y te monto la ruta día a día, lista para retocar.
         </p>
 
@@ -442,7 +449,7 @@ export function GeneratePage() {
                 onClick={() => setDias((d) => Math.max(1, d - 1))}
                 disabled={dias <= 1}
                 aria-label="Un día menos"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#c4c4c4] text-[#006ce4] disabled:opacity-35"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#c4c4c4] text-(--color-link) disabled:opacity-35"
               >
                 <Minus size={16} aria-hidden="true" />
               </button>
@@ -454,7 +461,7 @@ export function GeneratePage() {
                 onClick={() => setDias((d) => Math.min(MAX_DIAS, d + 1))}
                 disabled={dias >= MAX_DIAS}
                 aria-label="Un día más"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#c4c4c4] text-[#006ce4] disabled:opacity-35"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#c4c4c4] text-(--color-link) disabled:opacity-35"
               >
                 <Plus size={16} aria-hidden="true" />
               </button>
@@ -574,7 +581,7 @@ export function GeneratePage() {
         {propuesta && !generando ? (
             <button
               onClick={aceptar}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-(--color-navigation) py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98]"
+              className="flex w-full items-center justify-center gap-2 rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98]"
             >
               <Plus size={18} aria-hidden="true" /> Crear este viaje
             </button>
@@ -582,7 +589,7 @@ export function GeneratePage() {
           <button
             onClick={() => void generar()}
             disabled={generando}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-(--color-navigation) py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98] disabled:opacity-70"
+            className="flex w-full items-center justify-center gap-2 rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-3.5 text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98] disabled:opacity-70"
           >
             {generando ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Wand2 size={18} aria-hidden="true" />}
             {generando ? "Preparando tu viaje…" : "Proponme un itinerario"}

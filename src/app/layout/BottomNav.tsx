@@ -4,7 +4,7 @@ import { indicePestana } from "./direccion";
 import clsx from "clsx";
 import { useT } from "../../hooks/useT";
 
-const ITEMS = [
+export const ITEMS = [
   { to: "/mapa", label: "Mapa", icon: Map },
   { to: "/itinerario", label: "Itinerario", icon: Route },
   { to: "/diario", label: "Diario", icon: BookOpen },
@@ -25,7 +25,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t("Navegación principal")}
-      className="safe-bottom safe-x flex shrink-0 items-stretch justify-around border-t bg-(--color-surface)"
+      className="safe-bottom safe-x flex shrink-0 items-stretch justify-around border-t bg-(--color-surface) lg:hidden"
       // La barra ocupa todo el ancho a propósito: solo necesita el recorte
       // real del dispositivo, no el margen de lectura de las páginas.
       style={{ borderColor: "var(--color-border)", "--safe-x-min": "0px" } as React.CSSProperties}
@@ -35,11 +35,10 @@ export function BottomNav() {
           {({ isActive }) => (
             <>
               <span
-                className={clsx(
-                  "flex h-8 w-16 items-center justify-center rounded-full transition-colors",
-                  isActive ? "bg-(--color-navigation)/12" : "bg-transparent",
-                )}
+                className="relative flex h-8 w-16 items-center justify-center"
               >
+                {/* La píldora de la pestaña elegida crece con un rebote al llegar. */}
+                {isActive && <span className="pildora-entra absolute inset-0 rounded-full bg-(--color-navigation)/12" aria-hidden="true" />}
                 {/*
                  * El activo va relleno, no sólo más grueso y de otro color.
                  *
@@ -53,11 +52,12 @@ export function BottomNav() {
                   strokeWidth={isActive ? 2.2 : 1.9}
                   fill={isActive ? "currentColor" : "none"}
                   fillOpacity={isActive ? 0.18 : undefined}
-                  className={isActive ? "text-(--color-link)" : "text-(--color-text-muted)"}
+                  key={isActive ? "activa" : "inactiva"}
+                  className={clsx("relative", isActive ? "icono-salta text-(--color-link)" : "text-(--color-text-muted)")}
                   aria-hidden="true"
                 />
               </span>
-              <span className={clsx("text-xs", isActive ? "font-medium text-(--color-link)" : "text-(--color-text-muted)")}>{t(label)}</span>
+              <span className={clsx("text-xs", isActive ? "font-semibold text-(--color-link)" : "text-(--color-text-muted)")}>{t(label)}</span>
             </>
           )}
         </NavLink>

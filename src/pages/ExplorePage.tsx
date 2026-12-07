@@ -1,3 +1,5 @@
+import { Logo } from "../components/Logo";
+import { EnlacesEscritorio } from "../app/layout/EnlacesEscritorio";
 import {
   ArrowLeft,
   Castle,
@@ -8,6 +10,7 @@ import {
   Plus,
   Route,
   Search,
+  SlidersHorizontal,
   Trees,
   Umbrella,
   UtensilsCrossed,
@@ -17,8 +20,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Vacio } from "../components/Vacio";
+import { TarjetaCategoria } from "../features/explore/TarjetaCategoria";
+import { TEMAS, TIPOS_DE_VIAJE, contarTema, contarTipo, tipoDe } from "../features/explore/categorias";
+import { TarjetaIdea } from "../features/inicio/TarjetaIdea";
 import {
   ETIQUETA_TEMA,
   ETIQUETA_TIPO,
@@ -50,7 +56,7 @@ const ICONO_TEMA: Record<RouteTag, LucideIcon> = {
 
 /** Un color por tipo de ruta, para distinguirlas de un vistazo en la lista. */
 const PORTADA_TIPO: Record<RouteTipo, string> = {
-  roadtrip: "linear-gradient(135deg,#006ce4,#003b95)",
+  roadtrip: "linear-gradient(135deg,#1f6fd8,#0c3866)",
   escapada: "linear-gradient(135deg,#f97316,#db2777)",
   ciudad: "linear-gradient(135deg,#7c3aed,#4338ca)",
 };
@@ -133,7 +139,7 @@ function FichaRuta({ ruta, distanciaKm }: { ruta: RouteTemplate; distanciaKm: nu
   return (
     <li
       ref={refTarjeta}
-      className="overflow-hidden rounded-(--radius-card) border bg-(--color-surface) shadow-(--shadow-card)"
+      className="levanta revela overflow-hidden rounded-(--radius-card) border bg-(--color-surface) shadow-(--shadow-card)"
       // Las tarjetas que no están a la vista no se maquetan ni se pintan
       // hasta que se llega a ellas: con más de cien, es lo que hace que la
       // lista abra y se desplace sin tirones.
@@ -243,7 +249,7 @@ function FichaRuta({ ruta, distanciaKm }: { ruta: RouteTemplate; distanciaKm: nu
 
           <button
             onClick={copiar}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-(--color-navigation) py-3 text-sm font-medium text-white transition-transform active:scale-[0.98]"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-3 text-sm font-medium text-white transition-transform active:scale-[0.98]"
           >
             <Plus size={17} aria-hidden="true" /> Copiar a mis viajes
           </button>
@@ -264,6 +270,7 @@ export function ExplorePage() {
   const pushToast = useUIStore((s) => s.pushToast);
   const [ubicacion, setUbicacion] = useState<Coordinates | null>(null);
   const [buscandoUbicacion, setBuscandoUbicacion] = useState(false);
+  const [verFiltros, setVerFiltros] = useState(false);
 
   // Los filtros viven en la URL: al abrir una ruta y volver, siguen puestos.
   const filtros: FiltrosExplorar = {
@@ -303,135 +310,228 @@ export function ExplorePage() {
   // Sin memo: son unas ciento cuarenta rutas y filtrarlas cuesta menos que comparar dependencias.
   const rutas = filtrarRutas(TODAS_LAS_RUTAS, filtros, ubicacion);
   const hayFiltros = params.toString() !== "" && !(params.size === 1 && params.has("orden"));
-  const cuenta = (tipo: FiltrosExplorar["tipo"]) => (tipo === "todas" ? TODAS_LAS_RUTAS.length : TODAS_LAS_RUTAS.filter((r) => (r.tipo ?? "roadtrip") === tipo).length);
+  // Los filtros que viven detrás del botón "Filtros", para enseñar cuántos hay puestos.
+  const finosActivos = [filtros.duracion !== "todas", filtros.pais !== "todos", filtros.orden !== "recomendadas"].filter(Boolean).length;
 
   return (
-    <div className="safe-x min-h-dvh bg-(--color-bg) pb-10 pt-[calc(env(safe-area-inset-top)+20px)]">
-      <header className="mb-1 flex items-center gap-2">
-        <button onClick={() => navigate("/viajes")} aria-label="Volver a mis viajes" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-(--color-surface-muted)">
-          <ArrowLeft size={22} aria-hidden="true" />
-        </button>
-        <h1 className="text-2xl font-semibold text-(--color-text)">Explorar</h1>
-      </header>
-      <p className="mb-4 text-sm text-(--color-text-muted)">
-        {TODAS_LAS_RUTAS.length} rutas ya montadas. Cópialas a tus viajes y cámbialas a tu gusto.
-      </p>
-
-      {/* Buscador */}
-      <label className="relative mb-3 block">
-        <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--color-text-muted)" aria-hidden="true" />
-        <input
-          type="search"
-          value={filtros.texto}
-          onChange={(e) => cambiar("texto", e.target.value)}
-          placeholder="Busca un sitio, región o país"
-          aria-label="Buscar rutas"
-          className="w-full rounded-full border bg-(--color-surface) py-3 pl-11 pr-4 text-sm text-(--color-text) shadow-(--shadow-card) placeholder:text-(--color-text-muted)"
-          style={{ borderColor: "var(--color-border)" }}
-        />
-      </label>
-
-      {/* Tipo de ruta */}
-      <FilaChips etiqueta="Tipo">
-        {(["todas", "roadtrip", "escapada", "ciudad"] as const).filter((t) => cuenta(t) > 0).map((t) => (
-          <Chip key={t} activo={filtros.tipo === t} onClick={() => cambiar("tipo", t)}>
-            {t === "todas" ? "Todas" : t === "roadtrip" ? "Road trips" : t === "escapada" ? "Escapadas" : "Ciudades"} <span className="opacity-70">{cuenta(t)}</span>
-          </Chip>
-        ))}
-      </FilaChips>
-
-      {/* Duración */}
-      <FilaChips etiqueta="Duración">
-        {(["todas", "1", "2-3", "4-5", "6+"] as const).map((d) => (
-          <Chip key={d} activo={filtros.duracion === d} onClick={() => cambiar("duracion", d)}>
-            {d === "todas" ? "Cualquiera" : d === "1" ? "1 día" : `${d} días`}
-          </Chip>
-        ))}
-      </FilaChips>
-
-      {/* Tema */}
-      <FilaChips etiqueta="Tema">
-        <Chip activo={filtros.tema === "todos"} onClick={() => cambiar("tema", "todos")}>
-          Todos
-        </Chip>
-        {(Object.keys(ETIQUETA_TEMA) as RouteTag[]).map((t) => {
-          const Icono = ICONO_TEMA[t];
-          return (
-            <Chip key={t} activo={filtros.tema === t} onClick={() => cambiar("tema", t)}>
-              <Icono size={14} aria-hidden="true" /> {ETIQUETA_TEMA[t]}
-            </Chip>
-          );
-        })}
-      </FilaChips>
-
-      {/* País y orden */}
-      <div className="mb-4 mt-1 flex gap-2">
-        <select
-          value={filtros.pais}
-          onChange={(e) => cambiar("pais", e.target.value)}
-          aria-label="País"
-          className="min-w-0 flex-1 rounded-full border bg-(--color-surface) px-4 py-2.5 text-sm text-(--color-text)"
-          style={{ borderColor: "var(--color-border)" }}
-        >
-          <option value="todos">Todos los países</option>
-          {paises.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filtros.orden === "cerca" ? "cerca" : filtros.orden}
-          onChange={(e) => {
-            const valor = e.target.value as FiltrosExplorar["orden"];
-            if (valor === "cerca") void ordenarPorCercania();
-            else cambiar("orden", valor);
-          }}
-          aria-label="Ordenar"
-          className="min-w-0 flex-1 rounded-full border bg-(--color-surface) px-4 py-2.5 text-sm text-(--color-text)"
-          style={{ borderColor: "var(--color-border)" }}
-        >
-          <option value="recomendadas">Recomendadas</option>
-          <option value="cortas">Más cortas</option>
-          <option value="largas">Más largas</option>
-          <option value="cerca">{buscandoUbicacion ? "Buscando dónde estás…" : "Más cerca de mí"}</option>
-        </select>
-      </div>
-
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-(--color-text-muted)">
-          {rutas.length === 1 ? "1 ruta" : `${rutas.length} rutas`}
+    <div className="h-full overflow-y-auto bg-(--color-bg) pb-10">
+      {/* Cabecera azul con el buscador, como la de resultados de una web de
+          reservas: arriba qué buscas, debajo los filtros y la lista. */}
+      <header className="cabecera-marca safe-x relative overflow-hidden rounded-b-[28px] bg-(--color-brand) pb-6 pt-[calc(env(safe-area-inset-top)+12px)] text-white">
+        <span className="luz-cabecera luz-1" aria-hidden="true" />
+        <div className="relative flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <button onClick={() => navigate("/viajes")} aria-label="Volver a mis viajes" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/12 active:bg-white/15 lg:hidden">
+              <ArrowLeft size={22} aria-hidden="true" />
+            </button>
+            <Link to="/viajes" aria-label="Easy Travel: ir al inicio" className="hidden lg:block">
+              <Logo />
+            </Link>
+          </div>
+          <EnlacesEscritorio />
+        </div>
+        <h1 className="aparece-arriba relative mt-3 text-[1.75rem] font-extrabold leading-tight lg:mt-8 lg:text-4xl lg:tracking-tight">Explorar rutas</h1>
+        <p className="aparece-arriba relative mt-1 text-sm text-white/80 lg:text-lg" style={{ animationDelay: "60ms" }}>
+          {TODAS_LAS_RUTAS.length} rutas ya montadas. Cópialas a tus viajes y cámbialas a tu gusto.
         </p>
-        {hayFiltros && (
-          <button onClick={() => setParams(new URLSearchParams(), { replace: true })} className="flex items-center gap-1 text-sm font-medium text-(--color-link)">
-            <X size={15} aria-hidden="true" /> Quitar filtros
+
+        {/* Buscador, con el borde ámbar de la portada */}
+        <label className="aparece-arriba relative mt-4 block lg:mt-6" style={{ animationDelay: "120ms" }}>
+          <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#56606d]" aria-hidden="true" />
+          <input
+            type="search"
+            value={filtros.texto}
+            onChange={(e) => cambiar("texto", e.target.value)}
+            placeholder="Busca un sitio, región o país"
+            aria-label="Buscar rutas"
+            className="w-full rounded-2xl border-[3px] border-(--color-accent) bg-white py-3.5 pl-12 pr-4 text-base text-[#15202e] shadow-lg placeholder:text-[#56606d] lg:py-4"
+            style={{ outline: "none" }}
+          />
+        </label>
+      </header>
+
+      <div className="safe-x mt-5 lg:mt-8">
+        {/*
+         * Tipos de viaje y temas en tarjetas, no en filas de botones.
+         *
+         * Eran tres filas de chips, dos desplegables y la lista: catorce
+         * opciones a la vista antes de ver una sola ruta. Ahora el tipo y el
+         * tema son tarjetas con su color, y lo fino (duración, país, orden)
+         * espera detrás de "Filtros".
+         */}
+        <Seccion titulo="¿Qué tipo de viaje?">
+          <div className="grid grid-cols-3 gap-2.5 lg:gap-4">
+            {TIPOS_DE_VIAJE.map((t) => (
+              <TarjetaCategoria
+                key={t.id}
+                categoria={t}
+                cuenta={contarTipo(TODAS_LAS_RUTAS, t.id)}
+                activa={filtros.tipo === t.id}
+                grande
+                alPulsar={() => cambiar("tipo", filtros.tipo === t.id ? "todas" : t.id)}
+              />
+            ))}
+          </div>
+        </Seccion>
+
+        <Seccion titulo="¿Qué te apetece?">
+          <div className="grid grid-cols-4 gap-2 lg:grid-cols-8 lg:gap-3">
+            {TEMAS.map((t) => (
+              <TarjetaCategoria
+                key={t.id}
+                categoria={t}
+                cuenta={contarTema(TODAS_LAS_RUTAS, t.id)}
+                activa={filtros.tema === t.id}
+                alPulsar={() => cambiar("tema", filtros.tema === t.id ? "todos" : t.id)}
+              />
+            ))}
+          </div>
+        </Seccion>
+
+        {/* Lo fino, recogido. Se abre solo si ya hay alguno puesto. */}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setVerFiltros((v) => !v)}
+            aria-expanded={verFiltros || finosActivos > 0}
+            className="flex items-center gap-2 rounded-(--radius-control) border bg-(--color-surface) px-3.5 py-2 text-sm font-semibold text-(--color-text) shadow-(--shadow-card) transition-colors hover:border-(--color-navigation)"
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" /> Filtros
+            {finosActivos > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-(--color-navigation) px-1 text-xs font-bold text-white">{finosActivos}</span>}
           </button>
+          {hayFiltros && (
+            <button onClick={() => setParams(new URLSearchParams(), { replace: true })} className="flex items-center gap-1 px-2 text-sm font-semibold text-(--color-link)">
+              <X size={15} aria-hidden="true" /> Quitar filtros
+            </button>
+          )}
+        </div>
+
+        {(verFiltros || finosActivos > 0) && (
+          <div className="aparece mt-3 rounded-(--radius-card) border bg-(--color-surface) p-4 shadow-(--shadow-card)">
+            <FilaChips etiqueta="Duración">
+              {(["todas", "1", "2-3", "4-5", "6+"] as const).map((d) => (
+                <Chip key={d} activo={filtros.duracion === d} onClick={() => cambiar("duracion", d)}>
+                  {d === "todas" ? "Cualquiera" : d === "1" ? "1 día" : `${d} días`}
+                </Chip>
+              ))}
+            </FilaChips>
+            <div className="mt-1 grid gap-2 sm:grid-cols-2">
+              <select
+                value={filtros.pais}
+                onChange={(e) => cambiar("pais", e.target.value)}
+                aria-label="País"
+                className="min-w-0 rounded-(--radius-control) border bg-(--color-surface) px-3 py-2.5 text-sm text-(--color-text)"
+              >
+                <option value="todos">Todos los países</option>
+                {paises.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={filtros.orden === "cerca" ? "cerca" : filtros.orden}
+                onChange={(e) => {
+                  const valor = e.target.value as FiltrosExplorar["orden"];
+                  if (valor === "cerca") void ordenarPorCercania();
+                  else cambiar("orden", valor);
+                }}
+                aria-label="Ordenar"
+                className="min-w-0 rounded-(--radius-control) border bg-(--color-surface) px-3 py-2.5 text-sm text-(--color-text)"
+              >
+                <option value="recomendadas">Recomendadas</option>
+                <option value="cortas">Más cortas</option>
+                <option value="largas">Más largas</option>
+                <option value="cerca">{buscandoUbicacion ? "Buscando dónde estás…" : "Más cerca de mí"}</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        {hayFiltros ? (
+          <>
+            <p className="mb-3 mt-7 text-lg font-extrabold text-(--color-text) lg:text-xl">{rutas.length === 1 ? "1 ruta" : `${rutas.length} rutas`}</p>
+            {rutas.length === 0 ? (
+              <Vacio
+                icon={Search}
+                titulo="Ninguna ruta encaja"
+                texto="Prueba con menos filtros, o pídele al generador una ruta a medida para ese sitio."
+                accion={{ etiqueta: "Crear una a medida", onClick: () => navigate("/crear") }}
+              />
+            ) : (
+              <ul className="grid items-start gap-3 md:grid-cols-2 lg:gap-4 xl:grid-cols-3">
+                {rutas.map((ruta) => (
+                  <FichaRuta key={ruta.id} ruta={ruta} distanciaKm={filtros.orden === "cerca" && ubicacion ? kmHastaRuta(ruta, ubicacion) : null} />
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          /*
+           * Sin nada elegido, las rutas agrupadas por categoría, cada grupo en
+           * su carrusel con "Ver todas": se ve de qué hay sin leer 143 fichas.
+           */
+          <>
+            {[...TIPOS_DE_VIAJE.map((t) => ({ clave: "tipo" as const, cat: t, lista: rutas.filter((r) => tipoDe(r) === t.id) })),
+              ...TEMAS.map((t) => ({ clave: "tema" as const, cat: t, lista: rutas.filter((r) => r.tags?.includes(t.id)) }))]
+              .filter((g) => g.lista.length > 0)
+              .map((g) => (
+                <Seccion
+                  key={`${g.clave}-${g.cat.id}`}
+                  titulo={g.cat.etiqueta}
+                  icono={g.cat.icono}
+                  accion={{ etiqueta: `Ver las ${g.lista.length}`, alPulsar: () => (g.clave === "tipo" ? cambiar("tipo", g.cat.id as RouteTipo) : cambiar("tema", g.cat.id as RouteTag)) }}
+                  revela
+                >
+                  <div className="scrollbar-none -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:px-0 lg:py-1">
+                    {g.lista.slice(0, 10).map((r) => (
+                      <TarjetaIdea key={r.id} ruta={r} alAbrir={() => cambiar("texto", r.name)} />
+                    ))}
+                  </div>
+                </Seccion>
+              ))}
+          </>
         )}
       </div>
-
-      {rutas.length === 0 ? (
-        <Vacio
-          icon={Search}
-          titulo="Ninguna ruta encaja"
-          texto="Prueba con menos filtros, o pídele al generador una ruta a medida para ese sitio."
-          accion={{ etiqueta: "Crear una a medida", onClick: () => navigate("/crear") }}
-        />
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {rutas.map((ruta) => (
-            <FichaRuta key={ruta.id} ruta={ruta} distanciaKm={filtros.orden === "cerca" && ubicacion ? kmHastaRuta(ruta, ubicacion) : null} />
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
 
-/** Una fila de chips que se desplaza en horizontal, con su nombre para lectores de pantalla. */
+function Seccion({
+  titulo,
+  icono: Icono,
+  accion,
+  revela = false,
+  children,
+}: {
+  titulo: string;
+  icono?: LucideIcon;
+  accion?: { etiqueta: string; alPulsar: () => void };
+  revela?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`${revela ? "revela " : ""}mt-6 first:mt-0 lg:mt-9`}>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-(--color-text) lg:text-2xl">
+          {Icono && <Icono size={20} className="self-center text-(--color-link)" aria-hidden="true" />}
+          {titulo}
+        </h2>
+        {accion && (
+          <button onClick={accion.alPulsar} className="control-en-linea shrink-0 text-sm font-semibold text-(--color-link)">
+            {accion.etiqueta}
+          </button>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 function FilaChips({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={etiqueta} className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-      {children}
+    <div role="group" aria-label={etiqueta} className="mb-2 lg:mb-4">
+      <p className="mb-2 hidden text-sm font-bold text-(--color-text) lg:block">{etiqueta}</p>
+      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">{children}</div>
     </div>
   );
 }
@@ -441,8 +541,8 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
     <button
       onClick={onClick}
       aria-pressed={activo}
-      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition-colors ${
-        activo ? "border-(--color-navigation) bg-(--color-navigation) font-medium text-white" : "bg-(--color-surface) text-(--color-text)"
+      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition-colors lg:px-3 lg:py-1.5 ${
+        activo ? "border-(--color-navigation) bg-(--color-navigation) font-medium text-white" : "bg-(--color-surface) text-(--color-text) hover:border-(--color-navigation)"
       }`}
       style={activo ? undefined : { borderColor: "var(--color-border)" }}
     >

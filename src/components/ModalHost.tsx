@@ -89,8 +89,8 @@ export function ModalHost() {
 
   if (modal.type === "confirm") {
     return (
-      <div className="fixed inset-0 z-[2100] flex items-center justify-center bg-black/40 px-6" onClick={closeModal}>
-        <div className="w-full max-w-sm rounded-(--radius-card) bg-(--color-surface) p-5 shadow-(--shadow-card)" onClick={(e) => e.stopPropagation()}>
+      <div className="fixed inset-0 z-[2100] flex items-center justify-center bg-black/40 px-6 velo-entra" onClick={closeModal}>
+        <div className="ventana-entra w-full max-w-sm rounded-(--radius-card) bg-(--color-surface) p-5 shadow-(--shadow-card)" onClick={(e) => e.stopPropagation()}>
           <h2 className="text-base font-semibold">{modal.title}</h2>
           <p className="mt-2 text-sm text-(--color-text-muted)">{modal.message}</p>
           <div className="mt-4 flex gap-2">

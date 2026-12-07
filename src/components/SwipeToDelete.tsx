@@ -70,7 +70,9 @@ export function SwipeToDelete({ onDelete, deleteLabel, radio = "rounded-xl", chi
 
   return (
     <div className={`relative overflow-hidden ${radio}`}>
-      <div className="absolute inset-y-0 right-0 flex">
+      {/* Escondido mientras la tarjeta está cerrada: si no, su rojo asomaba
+          por el borde redondeado de la tarjeta como un filo. */}
+      <div className="absolute inset-y-0 right-0 flex" style={{ visibility: desplazamiento < 0 ? "visible" : "hidden" }}>
         <button
           onClick={() => {
             setDesplazamiento(0);

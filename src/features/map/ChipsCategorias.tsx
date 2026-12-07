@@ -70,7 +70,7 @@ export function ChipsCategorias({ map }: { map: L.Map }) {
   }
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[112px] z-[535]">
+    <div className="pointer-events-none absolute inset-x-0 top-[112px] z-[535] lg:left-[440px] lg:top-[64px]">
       <div className="pointer-events-auto flex gap-2 overflow-x-auto pb-2 pl-3 pr-3 scrollbar-none" role="toolbar" aria-label="Buscar por categoría en esta zona">
         <Chip etiqueta="Qué ver" icono={Landmark} activo={poisActiva} onClick={alternarPois} />
         {CHIPS.map(({ categoria: c, etiqueta, icono }) => (

@@ -111,8 +111,13 @@ export function ItineraryPage() {
   if (categoria) return <FilteredStopList categoria={categoria as StopCategory} />;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-(--color-bg)">
-      <div className="safe-x flex items-center justify-between px-4 pt-4">
+    /*
+     * En el ordenador, dos columnas: a la izquierda lo que sitúa (hoy y los
+     * días), a la derecha las paradas del día con su propio desplazamiento.
+     * En el móvil sigue siendo una sola columna, en el mismo orden.
+     */
+    <div className="columnas-escritorio flex h-full flex-col overflow-hidden bg-(--color-bg) lg:mx-auto lg:grid lg:w-full lg:max-w-[calc(var(--ancho-contenido)+4rem)] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8 lg:px-8">
+      <div className="safe-x flex items-center justify-between px-4 pt-4 lg:col-start-1 lg:row-start-1 lg:pt-6">
         <TituloPantalla>Itinerario</TituloPantalla>
         <div className="flex gap-2">
           {canUndo && (
@@ -138,16 +143,16 @@ export function ItineraryPage() {
           estando en la carretera, y fuera de esas fechas no dice nada. El
           margen lo lleva la propia tarjeta, para que los días no lo pierdan
           los días que no se dibuja. */}
-      <div className="safe-x px-4">
+      <div className="safe-x px-4 lg:col-start-1 lg:row-start-2">
         <TarjetaHoy onIrAlDia={cambiarDia} />
       </div>
 
-      <div className="safe-x mt-3 flex gap-2 overflow-x-auto px-4 pb-2 scrollbar-none">
+      <div className="safe-x mt-3 flex gap-2 overflow-x-auto px-4 pb-2 scrollbar-none lg:col-start-1 lg:row-start-3 lg:flex-wrap lg:content-start lg:self-start lg:overflow-visible">
         {days.map((day) => (
           <button
             key={day.id}
             onClick={() => cambiarDia(day.id)}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap ${day.id === activeDayId ? "bg-(--color-navigation) text-white border-(--color-navigation)" : "bg-(--color-surface)"}`}
+            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap ${day.id === activeDayId ? "bg-(--color-navigation) text-white border-(--color-navigation)" : "bg-(--color-surface) hover:border-(--color-navigation)"}`}
             style={day.id !== activeDayId ? { borderColor: "var(--color-border)" } : undefined}
           >
             Día {day.index + 1}
@@ -190,7 +195,7 @@ export function ItineraryPage() {
        * El gesto ignora lo que empiece sobre un botón o el asa de arrastrar,
        * para no competir con el reordenado de paradas.
        */}
-      <div key={activeDay.id} className={`safe-x mt-2 flex-1 space-y-2 overflow-y-auto px-4 pb-24 ${claseEntrada}`} style={{ touchAction: "pan-y" }} {...swipe}>
+      <div key={activeDay.id} className={`safe-x mt-2 flex-1 space-y-2 overflow-y-auto px-4 pb-24 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:min-h-0 lg:pt-6 ${claseEntrada}`} style={{ touchAction: "pan-y" }} {...swipe}>
         <div>
           <DayHeader day={activeDay} totalDays={days.length} onEliminado={setActiveDayId} />
           {/*

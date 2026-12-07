@@ -10,9 +10,9 @@ export function ChoiceModal({ title, message, options, onPick }: { title: string
   const closeModal = useUIStore((s) => s.closeModal);
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/40" onClick={closeModal}>
+    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/40 velo-entra lg:items-center lg:p-6" onClick={closeModal}>
       <div
-        className="safe-bottom max-h-[70dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-(--color-surface) p-5"
+        className="safe-bottom max-h-[70dvh] w-full max-w-lg overflow-y-auto hoja-modal rounded-t-[28px] bg-(--color-surface) p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-base font-semibold text-(--color-text)">{title}</h2>
