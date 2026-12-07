@@ -357,3 +357,71 @@
 [data-estilo="verano"] .leaflet-container {
   background: #fdeee6;
 }
+
+/* ------------------------------------------------------------------ */
+/* 5. MEZCLA: Verano + el diseño de ahora (lo pidió Isidro 2026-12-07) */
+/* Se quedan los azules y el ámbar de siempre; de Verano vienen las    */
+/* formas redondas, la letra amable, las sombras de color, la barra de */
+/* abajo flotante y un toque de atardecer en la cabecera.              */
+/* ------------------------------------------------------------------ */
+:root:is([data-estilo="mezcla"], [data-estilo="mezcla2"]) {
+  --font-sans: "Nunito Variable", system-ui, sans-serif;
+  --font-titulos: "Fredoka Variable", "Nunito Variable", sans-serif;
+
+  --color-bg: #f6f7fb;
+  --color-surface-muted: #edf1f8;
+  --color-border: #e1e6ef;
+  --color-brand-soft: #e6effc;
+  --color-accent-soft: #fff1dc;
+
+  --radius-card: 1.375rem;
+  --radius-control: 0.875rem;
+  --radius-sheet: 1.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.625rem;
+  --shadow-card: 0 2px 4px rgba(21, 96, 212, 0.05), 0 10px 24px rgba(21, 96, 212, 0.09);
+  --shadow-hover: 0 4px 8px rgba(21, 96, 212, 0.08), 0 18px 36px rgba(21, 96, 212, 0.18);
+
+  --fondo-cabecera:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 122, 69, 0.55), transparent 55%),
+    linear-gradient(150deg, #0c3866 0%, #1560d4 100%);
+  --fondo-barra: linear-gradient(90deg, #0c3866, #1560d4 75%, #3b6fe0);
+}
+[data-estilo^="mezcla"] :is(h1, h2, h3) {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-estilo^="mezcla"] h1 {
+  font-size: 2.1rem;
+}
+[data-estilo^="mezcla"] .cabecera-marca {
+  border-radius: 0 0 2.25rem 2.25rem;
+}
+[data-estilo^="mezcla"] .cabecera-marca .border-\(--color-accent\) {
+  border-radius: 999px;
+  padding-left: 1.4rem;
+}
+[data-estilo^="mezcla"] .luz-1 {
+  background: rgba(255, 164, 27, 0.45);
+}
+[data-estilo^="mezcla"] .luz-2 {
+  background: rgba(255, 105, 140, 0.35);
+}
+[data-estilo^="mezcla"] .nav-inferior {
+  margin: 0 0.6rem 0.6rem;
+  border: none;
+  border-radius: 1.5rem;
+  box-shadow: 0 10px 30px rgba(12, 56, 102, 0.2);
+}
+
+/* Variante con más Verano: atardecer sobre el mar en las cabeceras y amarillo sol. */
+:root[data-estilo="mezcla2"] {
+  --color-accent: #ffc93c;
+  --color-navigation: #1d5fd6;
+  --fondo-cabecera: linear-gradient(160deg, #0c3866 0%, #2a55c8 45%, #8a3fb5 75%, #ff7a45 110%);
+  --fondo-barra: linear-gradient(90deg, #0c3866, #2a55c8 55%, #8a3fb5 85%, #e8556a);
+}
+[data-estilo="mezcla2"] .luz-1 { background: rgba(255, 201, 60, 0.5); }
+[data-estilo="mezcla2"] .luz-2 { background: rgba(64, 224, 208, 0.4); }
+[data-estilo="mezcla2"] .nav-inferior .pildora-entra { background: linear-gradient(90deg, #e3ecff, #f3e6ff); }
