@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../geocoding/GeocodingService", () => ({
   GeocodingService: { search: vi.fn(async () => [{ coordinates: { latitude: 40.4168, longitude: -3.7038 } }]) },
@@ -16,6 +16,14 @@ vi.mock("../routing/RoutingService", () => ({
   },
 }));
 
+// Por defecto, como si la zona no estuviera preparada: así se prueba el camino por internet.
+const datos = vi.hoisted(() => ({ buscarLugar: vi.fn(async (_nombre: string): Promise<unknown> => null), sitiosCerca: vi.fn(async (): Promise<unknown> => null) }));
+vi.mock("./DatosIncluidos", async (original) => ({
+  ...(await original<typeof import("./DatosIncluidos")>()),
+  DatosIncluidos: datos,
+}));
+
+import { GeocodingService } from "../geocoding/GeocodingService";
 import { consultaAlLargo, consultaPorIntereses, ItineraryGeneratorService, muestraMasCercana, type FaseGeneracion } from "./ItineraryGeneratorService";
 
 const centro = { latitude: 40.4168, longitude: -3.7038 };
@@ -149,5 +157,68 @@ describe("rapidez", () => {
       { punto: { latitude: 42, longitude: -3 }, progreso: 0.75 },
     ];
     expect(muestraMasCercana(muestras, { latitude: 42.1, longitude: -3 })).toBe(0.75);
+  });
+});
+
+describe("con los datos que lleva la app", () => {
+  beforeEach(() => vi.mocked(GeocodingService.search).mockClear());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    datos.buscarLugar.mockReset().mockResolvedValue(null);
+    datos.sitiosCerca.mockReset().mockResolvedValue(null);
+    vi.mocked(GeocodingService.search).mockClear();
+  });
+
+  const sitio = (nombre: string, letras: string, relevancia: number, lat = 43.26, lon = -2.93) => ({
+    wikidataId: `Q${relevancia}`,
+    nombre,
+    coordinates: { latitude: lat, longitude: lon },
+    letras,
+    relevancia,
+    foto: `https://upload.wikimedia.org/${nombre}.jpg`,
+  });
+
+  it("no pregunta nada a internet: ni dónde está, ni qué hay, ni lo conocido que es", async () => {
+    const fetchMock = vi.fn(async () => new Response("", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+    datos.buscarLugar.mockResolvedValue({ latitude: 43.2627, longitude: -2.9253 });
+    datos.sitiosCerca.mockResolvedValue([
+      sitio("Museo Guggenheim Bilbao", "c", 90),
+      sitio("Museo de Bellas Artes de Bilbao", "c", 30),
+      sitio("Casa Rufo", "g", 3),
+      sitio("Puente de Bizkaia", "m", 60),
+    ]);
+
+    const { paradas } = await ItineraryGeneratorService.generate({ destino: "Bilbao", dias: 1, intereses: ["cultura", "gastronomia"], ritmo: "tranquilo", transporte: "pie" });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(GeocodingService.search).not.toHaveBeenCalled();
+    // Un día tranquilo son tres: los dos museos más conocidos y donde comer, nada de monumentos.
+    expect(paradas.map((p) => p.name).sort()).toEqual(["Casa Rufo", "Museo Guggenheim Bilbao", "Museo de Bellas Artes de Bilbao"].sort());
+    expect(paradas.find((p) => p.name === "Museo Guggenheim Bilbao")).toMatchObject({ category: "cultura", relevancia: 90, foto: "https://upload.wikimedia.org/Museo Guggenheim Bilbao.jpg" });
+  });
+
+  it("si el destino no está en la lista de pueblos lo busca en Nominatim, y sigue usando los sitios de la app", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+    datos.sitiosCerca.mockResolvedValue([sitio("Museo del Prado", "c", 80, 40.41, -3.69)]);
+    const { paradas } = await ItineraryGeneratorService.generate({ destino: "Córdoba, Argentina", dias: 1, intereses: ["cultura"], ritmo: "normal", transporte: "pie" });
+    expect(GeocodingService.search).toHaveBeenCalledTimes(1);
+    expect(paradas.map((p) => p.name)).toEqual(["Museo del Prado"]);
+  });
+
+  it("de A a B reparte por tramos sin consultar Overpass", async () => {
+    const fetchMock = vi.fn(async () => new Response("", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+    datos.buscarLugar.mockImplementation(async (nombre: string) =>
+      nombre === "Bilbao" ? { latitude: 43.26, longitude: -2.93 } : { latitude: 42.85, longitude: -2.67 },
+    );
+    datos.sitiosCerca.mockResolvedValue([sitio("Castillo cerca de Bilbao", "m", 10, 43.2, -2.9), sitio("Castillo cerca de Vitoria", "m", 10, 42.9, -2.7)]);
+
+    const { paradas } = await ItineraryGeneratorService.generateEntre({ origen: "Bilbao", destino: "Vitoria", dias: 2, intereses: ["monumentos"], ritmo: "normal" });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(paradas.find((p) => p.name === "Castillo cerca de Bilbao")?.dayIndex).toBe(1);
+    expect(paradas.find((p) => p.name === "Castillo cerca de Vitoria")?.dayIndex).toBe(2);
   });
 });

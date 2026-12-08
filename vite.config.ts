@@ -106,6 +106,30 @@ export default defineConfig({
             },
           },
           {
+            /*
+             * Los sitios preparados para "Proponme un viaje" (public/datos/).
+             *
+             * No van en la precarga: son varios megas y cada uno sólo necesita
+             * los de su zona. Se guardan al usarlos, y así lo que ya buscaste
+             * vale sin conexión. Los cuadrados llevan su huella en la
+             * dirección, de modo que la versión de la semana siguiente es otra
+             * dirección y no hace falta preguntar si han cambiado.
+             */
+            urlPattern: /\/datos\/(destinos\/\d|lugares\/).*\.json/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "datos-destinos",
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // El índice dice qué hay y de qué semana: se mira primero en la red.
+            urlPattern: /\/datos\/destinos\/indice\.json/,
+            handler: "NetworkFirst",
+            options: { cacheName: "datos-indice", networkTimeoutSeconds: 3, expiration: { maxEntries: 2 } },
+          },
+          {
             urlPattern: /^https:\/\/router\.project-osrm\.org\/.*/,
             handler: "NetworkFirst",
             options: { cacheName: "routing-cache", expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 } },

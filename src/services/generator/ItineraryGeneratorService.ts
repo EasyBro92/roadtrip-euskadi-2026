@@ -3,6 +3,7 @@ import { haversineDistanceMeters, pointAlongPath } from "../../utils/geo";
 import { GeocodingService } from "../geocoding/GeocodingService";
 import { RoutingService } from "../routing/RoutingService";
 import { StorageService } from "../storage/StorageService";
+import { DatosIncluidos, LETRA_DE, type SitioIncluido } from "./DatosIncluidos";
 
 export type Interes = "cultura" | "gastronomia" | "naturaleza" | "monumentos" | "playa" | "ocio";
 export type Ritmo = "tranquilo" | "normal" | "intenso";
@@ -18,6 +19,8 @@ export interface SugerenciaParada {
   wikidataId?: string;
   /** En cuántos idiomas tiene artículo en Wikipedia. Cuanto más, más conocido. */
   relevancia?: number;
+  /** Foto del sitio, cuando viene de los datos que lleva la app. */
+  foto?: string;
 }
 
 /** En qué va la búsqueda, para enseñarlo mientras se espera. */
@@ -236,7 +239,10 @@ const MAX_RELEVANCIAS = 3000;
 
 async function puntuarPorRelevancia(paradas: SugerenciaParada[]): Promise<void> {
   const conocidas = StorageService.get<Record<string, number>>(CACHE_RELEVANCIA, {});
-  const todas = [...new Set(paradas.map((p) => p.wikidataId).filter((id): id is string => !!id))];
+  // Las que vienen de los datos de la app ya traen su puntuación.
+  const sinPuntuar = paradas.filter((p) => p.relevancia == null);
+  if (sinPuntuar.length === 0) return;
+  const todas = [...new Set(sinPuntuar.map((p) => p.wikidataId).filter((id): id is string => !!id))];
   const faltan = todas.filter((id) => conocidas[id] == null);
 
   // Bloques de 50, que es lo que admite Wikidata, y todos a la vez: antes
@@ -250,7 +256,7 @@ async function puntuarPorRelevancia(paradas: SugerenciaParada[]): Promise<void> 
     const entradas = Object.entries({ ...conocidas, ...nuevasJuntas }).slice(-MAX_RELEVANCIAS);
     StorageService.set(CACHE_RELEVANCIA, Object.fromEntries(entradas));
   }
-  for (const parada of paradas) {
+  for (const parada of sinPuntuar) {
     const id = parada.wikidataId;
     parada.relevancia = id ? (nuevasJuntas[id] ?? conocidas[id] ?? 0) : 0;
   }
@@ -385,6 +391,40 @@ export function repartirPorTramos(
   return salida;
 }
 
+/**
+ * Dónde está un sitio: primero en los datos de la app, que es instantáneo y
+ * funciona sin conexión, y si no está, preguntando a Nominatim.
+ */
+async function ubicar(nombre: string): Promise<Coordinates | null> {
+  const incluido = await DatosIncluidos.buscarLugar(nombre);
+  if (incluido) return incluido;
+  const [encontrado] = await GeocodingService.search(nombre, { limit: 1 });
+  return encontrado?.coordinates ?? null;
+}
+
+/** Los sitios de los datos de la app que encajan con los intereses, ya como paradas. */
+export function sugerenciasIncluidas(sitios: SitioIncluido[], intereses: Interes[]): SugerenciaParada[] {
+  const vistos = new Set<string>();
+  const salida: SugerenciaParada[] = [];
+  for (const sitio of sitios) {
+    // El orden de los intereses manda, igual que con `interesDe`.
+    const interes = intereses.find((i) => sitio.letras.includes(LETRA_DE[i]));
+    if (!interes || vistos.has(sitio.nombre)) continue;
+    vistos.add(sitio.nombre);
+    salida.push({
+      name: sitio.nombre,
+      category: FILTROS[interes].categoria,
+      coordinates: sitio.coordinates,
+      dayIndex: 1,
+      recommendedDurationMinutes: FILTROS[interes].minutos,
+      wikidataId: sitio.wikidataId,
+      relevancia: sitio.relevancia,
+      foto: sitio.foto,
+    });
+  }
+  return salida;
+}
+
 export const ItineraryGeneratorService = {
   /**
    * "Voy de A a B en N días, ¿qué veo por el camino?"
@@ -393,20 +433,17 @@ export const ItineraryGeneratorService = {
    * hay servicio de rutas), repartidos en N tramos: cada día ve lo de su
    * tramo. Sale de A el primer día y llega a B el último.
    */
-  async generateEntre(peticion: PeticionEntre, alAvanzar: AlAvanzar = () => {}): Promise<{ paradas: SugerenciaParada[]; km: number | null }> {
+  async generateEntre(peticion: PeticionEntre, alAvanzar: AlAvanzar = () => {}): Promise<{ paradas: SugerenciaParada[]; km: number | null; datosDel?: string | null }> {
     alAvanzar("lugar");
     // A la vez: si una ya estaba buscada sale de la caché al instante, y si
     // no, el turno de Nominatim las pone en fila igualmente.
-    const [[a], [b]] = await Promise.all([
-      GeocodingService.search(peticion.origen, { limit: 1 }),
-      GeocodingService.search(peticion.destino, { limit: 1 }),
-    ]);
-    if (!a) throw new Error(`No encuentro "${peticion.origen}".`);
-    if (!b) throw new Error(`No encuentro "${peticion.destino}".`);
+    const [desde, hasta] = await Promise.all([ubicar(peticion.origen), ubicar(peticion.destino)]);
+    if (!desde) throw new Error(`No encuentro "${peticion.origen}".`);
+    if (!hasta) throw new Error(`No encuentro "${peticion.destino}".`);
 
     alAvanzar("ruta");
-    const tramo = await RoutingService.routeBetweenStops({ fromStopId: "origen", toStopId: "destino", from: a.coordinates, to: b.coordinates });
-    const trayecto = tramo.geometry.length >= 2 ? tramo.geometry : [a.coordinates, b.coordinates];
+    const tramo = await RoutingService.routeBetweenStops({ fromStopId: "origen", toStopId: "destino", from: desde, to: hasta });
+    const trayecto = tramo.geometry.length >= 2 ? tramo.geometry : [desde, hasta];
 
     const intereses = peticion.intereses.length > 0 ? peticion.intereses : (["monumentos", "naturaleza", "ocio"] as Interes[]);
     const muestras = puntosAlLargo(trayecto, Math.min(MAX_MUESTRAS, Math.max(2, peticion.dias * 2)));
@@ -414,9 +451,14 @@ export const ItineraryGeneratorService = {
     const candidatas: (SugerenciaParada & { progreso: number })[] = [];
     const vistos = new Set<string>();
     alAvanzar("sitios");
+    const puntos = muestras.map((m) => m.punto);
+    const incluidos = await DatosIncluidos.sitiosCerca(puntos, DESVIO_M);
+    if (incluidos) {
+      for (const s of sugerenciasIncluidas(incluidos, intereses)) candidatas.push({ ...s, progreso: muestraMasCercana(muestras, s.coordinates) });
+    }
     // Si no responde ningún servidor se sigue con salida y llegada: el viaje
     // sale más vacío, pero sale, como cuando fallaba algún punto suelto.
-    const elementos = (await pedirOverpass(consultaAlLargo(intereses, muestras.map((m) => m.punto), DESVIO_M))) ?? [];
+    const elementos = incluidos ? [] : ((await pedirOverpass(consultaAlLargo(intereses, puntos, DESVIO_M))) ?? []);
     for (const el of elementos) {
       const nombre = el.tags?.name;
       const lat = el.lat ?? el.center?.lat;
@@ -452,12 +494,16 @@ export const ItineraryGeneratorService = {
       recommendedDurationMinutes: 60,
     });
     const paradas = [
-      extremo(peticion.origen.trim(), a.coordinates, 1),
+      extremo(peticion.origen.trim(), desde, 1),
       ...enRuta,
-      extremo(peticion.destino.trim(), b.coordinates, peticion.dias),
+      extremo(peticion.destino.trim(), hasta, peticion.dias),
     ];
 
-    return { paradas, km: tramo.distanceMeters != null ? Math.round(tramo.distanceMeters / 1000) : null };
+    return {
+      paradas,
+      km: tramo.distanceMeters != null ? Math.round(tramo.distanceMeters / 1000) : null,
+      datosDel: incluidos ? await DatosIncluidos.fecha() : null,
+    };
   },
 
   /**
@@ -465,18 +511,21 @@ export const ItineraryGeneratorService = {
    * no una guía: sale de datos abiertos, que aciertan en qué hay y dónde, pero
    * no ordenan por calidad más allá de tener artículo en Wikipedia.
    */
-  async generate(peticion: PeticionItinerario, alAvanzar: AlAvanzar = () => {}): Promise<{ centro: Coordinates; paradas: SugerenciaParada[] }> {
+  async generate(peticion: PeticionItinerario, alAvanzar: AlAvanzar = () => {}): Promise<{ centro: Coordinates; paradas: SugerenciaParada[]; datosDel?: string | null }> {
     alAvanzar("lugar");
-    const lugares = await GeocodingService.search(peticion.destino, { limit: 1 });
-    if (lugares.length === 0) throw new Error(`No encuentro "${peticion.destino}".`);
-    const centro = lugares[0].coordinates;
+    const centro = await ubicar(peticion.destino);
+    if (!centro) throw new Error(`No encuentro "${peticion.destino}".`);
 
     const radio = RADIO_M[peticion.transporte];
     const intereses = peticion.intereses.length > 0 ? peticion.intereses : (["cultura", "monumentos"] as Interes[]);
 
     alAvanzar("sitios");
-    const candidatas = await buscarIntereses(intereses, centro, radio);
+    // Primero lo que lleva la app; a internet sólo si esa zona no está preparada.
+    const incluidos = await DatosIncluidos.sitiosCerca([centro], radio);
+    const candidatas = incluidos ? sugerenciasIncluidas(incluidos, intereses) : await buscarIntereses(intereses, centro, radio);
     if (candidatas.length === 0) return { centro, paradas: [] };
+    /** Si los sitios salieron de los datos de la app, de qué día son. */
+    const datosDel = incluidos ? await DatosIncluidos.fecha() : null;
 
     alAvanzar("orden");
     await puntuarPorRelevancia(candidatas);
@@ -509,6 +558,6 @@ export const ItineraryGeneratorService = {
       parada.dayIndex = Math.floor(i / porDia) + 1;
     });
 
-    return { centro, paradas: ordenadas };
+    return { centro, paradas: ordenadas, datosDel };
   },
 };
