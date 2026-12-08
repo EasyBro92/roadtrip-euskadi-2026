@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DatosIncluidos, normalizarNombre, teselasDelCirculo } from "./DatosIncluidos";
 
-const indice = { generado: "2026-12-07T04:00:00Z", teselas: { "43_-3": { n: 2, h: "abc" }, "43_-2": { n: 0, h: "vacio" } } };
+const indice = { generado: "2026-12-07T04:00:00Z", teselas: { "43_-3": { n: 3, h: "abc" }, "43_-2": { n: 0, h: "vacio" } } };
 const tesela = {
   v: 1,
   t: "43_-3",
   s: [
     ["Q1", "Museo Guggenheim Bilbao", 43.26867, -2.93398, "c", 120, "a/ab/Guggenheim.jpg/640px-Guggenheim.jpg"],
     ["Q2", "Castillo lejano", 43.9, -3.9, "m", 5],
+    ["Q3", "Faro", 43.2601, -2.9301, "o", 4, "~c/c1/Faro.jpg/500px-Faro.jpg"],
   ],
 };
 
@@ -61,6 +62,14 @@ describe("DatosIncluidos", () => {
         relevancia: 120,
         foto: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Guggenheim.jpg/640px-Guggenheim.jpg",
       },
+      {
+        wikidataId: "Q3",
+        nombre: "Faro",
+        coordinates: { latitude: 43.2601, longitude: -2.9301 },
+        letras: "o",
+        relevancia: 4,
+        foto: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Faro.jpg/500px-Faro.jpg",
+      },
     ]);
     await DatosIncluidos.sitiosCerca([{ latitude: 43.27, longitude: -2.94 }], 2000);
     expect(pedidas.filter((p) => p.includes("43_-3.json"))).toHaveLength(1);
@@ -83,6 +92,6 @@ describe("DatosIncluidos", () => {
     servir({});
     expect(await DatosIncluidos.sitiosCerca([{ latitude: 43.26, longitude: -2.93 }], 2000)).toBeNull();
     servir({ "destinos/indice.json": indice, "destinos/43_-3.json": tesela });
-    expect(await DatosIncluidos.sitiosCerca([{ latitude: 43.26, longitude: -2.93 }], 2000)).toHaveLength(1);
+    expect(await DatosIncluidos.sitiosCerca([{ latitude: 43.26, longitude: -2.93 }], 2000)).toHaveLength(2);
   });
 });

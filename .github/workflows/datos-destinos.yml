@@ -30,7 +30,7 @@ concurrency:
 jobs:
   datos:
     runs-on: ubuntu-latest
-    timeout-minutes: 140
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -42,7 +42,7 @@ jobs:
       # antiguo), y lo hecho se guarda igualmente.
       - run: node scripts/datos-destinos.mjs
         env:
-          TIEMPO_MAX_MIN: "100"
+          TIEMPO_MAX_MIN: "110"
 
       - name: Guardar los datos nuevos
         id: guardar

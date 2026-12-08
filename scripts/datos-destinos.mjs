@@ -35,7 +35,13 @@ const COMMONS = "https://commons.wikimedia.org/w/api.php";
 const TOPE_POR_INTERES = 400;
 /** Igual que en `FotoAutomaticaService`: escudos, banderas y mapas no son fotos. */
 const NO_ES_FOTO = ["bandera", "flag", "escudo", "coat_of_arms", "blason", "escut", "wappen", "stemma", "logo", "locator", "location_map", "mapa_", "_map", ".svg"];
+/*
+ * Commons sirve ahora las miniaturas desde thumb.wikimedia.org (y antes desde
+ * upload.wikimedia.org). Se guarda sin el principio, que se repite en todas:
+ * "~" quiere decir el de thumb, nada el de upload. Igual que en la app.
+ */
 const PREFIJO_FOTO = "https://upload.wikimedia.org/wikipedia/commons/thumb/";
+const PREFIJO_THUMB = "https://thumb.wikimedia.org/wikipedia/commons/thumb/";
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -44,7 +50,17 @@ async function pedir(url, opciones, intentos = 4) {
   for (let i = 0; i < intentos; i++) {
     try {
       const res = await fetch(url, { ...opciones, headers: { "User-Agent": AGENTE, ...opciones?.headers }, signal: AbortSignal.timeout(200_000) });
-      if (res.ok) return await res.json();
+      if (res.ok) {
+        const texto = await res.text();
+        try {
+          return JSON.parse(texto);
+        } catch {
+          // Overpass contesta 200 con una página de error cuando se pasa de
+          // tiempo o va saturado: se cuenta como "ocupado" y se reintenta.
+          const motivo = texto.match(/runtime error:[^<]*/)?.[0] ?? texto.slice(0, 80);
+          throw new Error(motivo.trim());
+        }
+      }
       // 429 y 5xx: el servidor está ocupado, se espera y se repite.
       if (res.status !== 429 && res.status < 500) throw new Error(`${res.status} en ${url}`);
     } catch (e) {
@@ -113,14 +129,14 @@ async function datosWikidata(ids) {
 }
 
 /**
- * La miniatura de 640 px de cada imagen, preguntando a Commons de 50 en 50:
+ * La miniatura de 500 px (uno de los tamaños fijos de Commons) de cada imagen, preguntando a Commons de 50 en 50:
  * así una imagen más pequeña que eso devuelve su tamaño real y no un error.
  */
 async function miniaturas(archivos) {
   const salida = new Map();
   for (let i = 0; i < archivos.length; i += 50) {
     const bloque = archivos.slice(i, i + 50);
-    const url = `${COMMONS}?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url&iiurlwidth=640&titles=${encodeURIComponent(bloque.map((a) => `File:${a}`).join("|"))}`;
+    const url = `${COMMONS}?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url&iiurlwidth=500&titles=${encodeURIComponent(bloque.map((a) => `File:${a}`).join("|"))}`;
     try {
       const datos = await pedir(url, {});
       const normal = new Map((datos.query?.normalized ?? []).map((n) => [n.to, n.from]));
@@ -138,9 +154,12 @@ async function miniaturas(archivos) {
   return salida;
 }
 
-/** La URL se guarda sin el principio, que es igual en casi todas. */
-function acortarFoto(url) {
-  return url.startsWith(PREFIJO_FOTO) ? url.slice(PREFIJO_FOTO.length) : url;
+/** La URL sin el principio, que es igual en casi todas, ni la coletilla `?utm_…` que añade Commons. */
+export function acortarFoto(url) {
+  const limpia = url.split("?")[0];
+  if (limpia.startsWith(PREFIJO_FOTO)) return limpia.slice(PREFIJO_FOTO.length);
+  if (limpia.startsWith(PREFIJO_THUMB)) return `~${limpia.slice(PREFIJO_THUMB.length)}`;
+  return limpia;
 }
 
 function leerJson(nombre) {
@@ -268,4 +287,4 @@ async function main() {
   if (fallos > hechas / 2) process.exit(1);
 }
 
-await main();
+if (import.meta.url === `file://${process.argv[1]}`) await main();

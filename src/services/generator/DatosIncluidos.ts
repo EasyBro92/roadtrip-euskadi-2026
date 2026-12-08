@@ -36,7 +36,14 @@ interface Indice {
   teselas: Record<string, { n: number; h: string }>;
 }
 
+/** Ver `acortarFoto` en `scripts/datos-destinos.mjs`: "~" es thumb.wikimedia.org. */
 const PREFIJO_FOTO = "https://upload.wikimedia.org/wikipedia/commons/thumb/";
+const PREFIJO_THUMB = "https://thumb.wikimedia.org/wikipedia/commons/thumb/";
+
+function fotoCompleta(foto: string): string {
+  if (foto.startsWith("http")) return foto;
+  return foto.startsWith("~") ? PREFIJO_THUMB + foto.slice(1) : PREFIJO_FOTO + foto;
+}
 
 function base(): string {
   return `${import.meta.env.BASE_URL ?? "/"}datos/`;
@@ -80,7 +87,7 @@ function cargarTesela(clave: string, huella: string): Promise<SitioIncluido[] | 
         coordinates: { latitude: lat, longitude: lon },
         letras: l,
         relevancia,
-        foto: foto ? (foto.startsWith("http") ? foto : PREFIJO_FOTO + foto) : undefined,
+        foto: foto ? fotoCompleta(foto) : undefined,
       }));
     });
     teselas.set(clave, pendiente);
