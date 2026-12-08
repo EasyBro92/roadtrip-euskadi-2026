@@ -240,6 +240,8 @@ export function GeneratePage() {
   const [modo, setModo] = useState<"destino" | "entre">("destino");
   const [origen, setOrigen] = useState("");
   const [km, setKm] = useState<number | null>(null);
+  /** De qué día son los datos que lleva la app, si la propuesta salió de ellos. */
+  const [datosDel, setDatosDel] = useState<string | null>(null);
   const [destino, setDestino] = useState("");
   const [dias, setDias] = useState(3);
   const [intereses, setIntereses] = useState<Interes[]>(["cultura", "gastronomia"]);
@@ -295,15 +297,18 @@ export function GeneratePage() {
     try {
       let paradas: SugerenciaParada[];
       let distancia: number | null = null;
+      let fecha: string | null | undefined;
       if (modo === "entre") {
         const resultado = await ItineraryGeneratorService.generateEntre({ origen, destino, dias, intereses, ritmo }, alAvanzar);
         paradas = resultado.paradas;
         distancia = resultado.km;
+        fecha = resultado.datosDel;
       } else {
-        ({ paradas } = await ItineraryGeneratorService.generate({ destino, dias, intereses, ritmo, transporte }, alAvanzar));
+        ({ paradas, datosDel: fecha } = await ItineraryGeneratorService.generate({ destino, dias, intereses, ritmo, transporte }, alAvanzar));
       }
       if (!vigente()) return;
       setKm(distancia);
+      setDatosDel(fecha ?? null);
       if (paradas.length === 0) {
         setResultado({ clave, paradas: null, error: `No he encontrado sitios en "${destino.trim()}" con esos filtros. Prueba con más intereses o en coche.` });
       } else {
@@ -343,6 +348,7 @@ export function GeneratePage() {
         category: sugerencia.category,
         coordinates: sugerencia.coordinates,
         recommendedDurationMinutes: sugerencia.recommendedDurationMinutes,
+        heroImage: sugerencia.foto,
       });
     }
 
@@ -544,7 +550,7 @@ export function GeneratePage() {
                             className={`flex items-center gap-3 px-3 py-2.5 ${i > 0 ? "border-t" : ""}`}
                             style={i > 0 ? { borderColor: "var(--color-border)" } : undefined}
                           >
-                            <CategoryThumb category={p.category} className="h-12 w-12 rounded-xl" iconSize={20} />
+                            <CategoryThumb category={p.category} heroImage={p.foto} className="h-12 w-12 rounded-xl" iconSize={20} />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold text-(--color-text)">{p.name}</p>
                               <p className="mt-0.5 flex items-center gap-2 text-xs text-(--color-text-muted)">
@@ -565,8 +571,9 @@ export function GeneratePage() {
               </div>
 
               <p className="mt-4 text-xs leading-relaxed text-(--color-text-muted)">
-                Sale de OpenStreetMap y Wikipedia, ordenado por lo conocido que es cada sitio. Es un punto de partida:
-                quita, añade y reordena a tu gusto.
+                Sale de OpenStreetMap y Wikipedia, ordenado por lo conocido que es cada sitio
+                {datosDel && <> (datos ya incluidos en la app, actualizados el {new Date(datosDel).toLocaleDateString("es-ES", { day: "numeric", month: "long" })})</>}. Es un
+                punto de partida: quita, añade y reordena a tu gusto.
               </p>
             </section>
           )}

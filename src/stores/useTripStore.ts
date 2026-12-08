@@ -150,6 +150,8 @@ interface TripStoreState {
       /** Opcionales: los trae una parada del catálogo, no una creada a mano. */
       shortDescription?: string;
       recommendedDurationMinutes?: number;
+      /** La foto que ya trae un sitio de los datos de la app. */
+      heroImage?: string;
     },
   ) => ID;
   deleteStop: (id: ID) => void;
@@ -365,6 +367,7 @@ export const useTripStore = create<TripStoreState>()(
           ...(input.recommendedDurationMinutes != null
             ? { recommendedDurationMinutes: input.recommendedDurationMinutes }
             : {}),
+          ...(input.heroImage ? { heroImage: input.heroImage } : {}),
         });
 
         set((s) => {
