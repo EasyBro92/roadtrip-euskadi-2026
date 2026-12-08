@@ -1,6 +1,7 @@
-name: Datos de destinos (semanal)
+name: Datos de destinos
 
 # Prepara los sitios de "Proponme un viaje" (scripts/datos-destinos.mjs),
+# renueva cada zona una vez por semana,
 # los guarda en el repositorio y vuelve a publicar la app con ellos.
 #
 # Va aparte del despliegue porque tarda (pregunta a OpenStreetMap y Wikidata
@@ -9,8 +10,9 @@ name: Datos de destinos (semanal)
 
 on:
   schedule:
-    # Los lunes a las 04:17 (hora peninsular en invierno, 05:17 en verano).
-    - cron: "17 3 * * 1"
+    # Cada noche a las 04:17 (hora peninsular en invierno). Cada cuadrado se
+    # renueva una vez por semana; el script reparte el trabajo entre noches.
+    - cron: "17 3 * * *"
   workflow_dispatch:
   # Sólo para la primera carga, desde la rama del PR: se quita al tener los datos.
   push:
@@ -53,7 +55,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Datos de destinos: semana del $(date -u +%Y-%m-%d)"
+          git commit -m "Datos de destinos: $(date -u +%Y-%m-%d)"
           # Si entretanto alguien subió otro cambio, se pone encima.
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"

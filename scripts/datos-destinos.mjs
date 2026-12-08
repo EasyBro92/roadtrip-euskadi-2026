@@ -8,7 +8,9 @@
  *  - `indice.json`: qué cuadrados hay y cuándo se prepararon. Un cuadrado que
  *    no está en el índice la app lo pide a internet como siempre.
  *
- * Lo lanza GitHub una vez por semana (`.github/workflows/datos-destinos.yml`).
+ * Lo lanza GitHub cada noche (`.github/workflows/datos-destinos.yml`), y en
+ * cada vuelta renueva los cuadrados que tienen una semana o más, empezando por
+ * los más antiguos, hasta que se le acaba el tiempo (`TIEMPO_MAX_MIN`).
  * Se puede lanzar a mano desde cualquier ordenador con internet:
  *   node scripts/datos-destinos.mjs              # todo (media hora larga)
  *   node scripts/datos-destinos.mjs 43_-3 43_-2  # sólo esos cuadrados
@@ -58,9 +60,11 @@ function consultaTesela(clave) {
   const caja = `(${lat},${lon},${lat + 1},${lon + 1})`;
   const partes = INTERESES.flatMap((i) => {
     const filtro = i.exacto ? `["${i.clave}"="${i.valores}"]` : `["${i.clave}"~"^(${i.valores})$"]`;
-    return ["node", "way", "relation"].map((t) => `${t}${filtro}["wikidata"]["name"]${caja};`);
+    return [`nwr${filtro}["wikidata"]["name"]${caja};`];
   });
-  return `[out:json][timeout:180];(${partes.join("")});out center tags;`;
+  // Un `timeout` corto: Overpass reparte el turno según lo que se declara, y
+  // con 180 cada cuadrado, aunque fuera mar, se quedaba un minuto en cola.
+  return `[out:json][timeout:90];(${partes.join("")});out center tags;`;
 }
 
 async function pedirOverpass(consulta) {
@@ -211,7 +215,11 @@ async function main() {
   const indice = leerJson("indice.json") ?? { v: 1, teselas: {} };
   // Primero las que no se han preparado nunca y luego las más antiguas: si se
   // acaba el tiempo, la próxima vez se sigue por donde se quedó.
-  const claves = (pedidas.length > 0 ? pedidas : todas).sort((a, b) => (indice.teselas[a]?.f ?? "").localeCompare(indice.teselas[b]?.f ?? ""));
+  // Se lanza cada día, pero cada cuadrado sólo se renueva una vez por semana:
+  // así el trabajo se reparte en varias noches cortas en vez de una larguísima.
+  const hoy = Date.now();
+  const toca = (c) => !indice.teselas[c]?.f || hoy - Date.parse(indice.teselas[c].f) >= 6.5 * 24 * 3600 * 1000;
+  const claves = (pedidas.length > 0 ? pedidas : todas.filter(toca)).sort((a, b) => (indice.teselas[a]?.f ?? "").localeCompare(indice.teselas[b]?.f ?? ""));
   const limite = Number(process.env.TIEMPO_MAX_MIN || 0) * 60_000;
   const inicio = Date.now();
   let fallos = 0;
