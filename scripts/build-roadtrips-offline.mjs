@@ -19,6 +19,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { ROADTRIPS } from "./roadtrips.def.mjs";
+import { TERCERA_TANDA } from "./roadtrips.mundo.def.mjs";
 
 const SALIDA = new URL("../src/data/roadtrips.data.ts", import.meta.url);
 const DATOS = new URL("../node_modules/cities-500-structured/dist/cities500.txt", import.meta.url);
@@ -37,6 +38,14 @@ const PAISES = {
   danmark: "DK", sverige: "SE", türkiye: "TR", montenegro: "ME", "crna gora": "ME", românia: "RO",
   malta: "MT", luxembourg: "LU", japan: "JP", "new zealand": "NZ", australia: "AU", canada: "CA",
   argentina: "AR", chile: "CL", méxico: "MX", "south africa": "ZA", jordan: "JO", cuba: "CU",
+  // Tercera tanda (rutas por el mundo)
+  latvija: "LV", lietuva: "LT", eesti: "EE", slovensko: "SK", bulgaria: "BG",
+  serbia: "RS", "bosnia and herzegovina": "BA", albania: "AL", "north macedonia": "MK", cyprus: "CY",
+  georgia: "GE", egypt: "EG", tunisia: "TN", namibia: "NA", tanzania: "TZ", oman: "OM", india: "IN",
+  nepal: "NP", "sri lanka": "LK", thailand: "TH", vietnam: "VN", cambodia: "KH", laos: "LA",
+  malaysia: "MY", indonesia: "ID", philippines: "PH", china: "CN", "south korea": "KR",
+  uzbekistan: "UZ", perú: "PE", bolivia: "BO", ecuador: "EC", colombia: "CO", brasil: "BR",
+  uruguay: "UY", guatemala: "GT", "costa rica": "CR", belgique: "BE", suomi: "FI",
 };
 
 /**
@@ -125,6 +134,51 @@ function candidatos(consulta) {
 const informe = [];
 const rutas = [];
 
+/*
+ * Comprobaciones antes de geocodificar. Un tema, categoría o tipo que la app
+ * no conoce rompería la tarjeta en Explorar sin que el compilador lo viera,
+ * porque este fichero es JavaScript.
+ */
+const TIPOS = ["roadtrip", "escapada", "ciudad", "tren", "a-pie", "barco"];
+const TEMAS = ["costa", "montaña", "pueblos", "naturaleza", "cultura", "gastronomia", "vino", "castillos"];
+const CATEGORIAS = ["naturaleza", "fotografia", "paisaje", "mirador", "gastronomia", "hotel", "estadio", "cultura", "ciudad", "pueblo", "historia", "aparcamiento", "playa", "castillo"];
+const errores = [];
+const ids = new Set();
+for (const r of ROADTRIPS) {
+  if (ids.has(r.id)) errores.push(`id repetido: ${r.id}`);
+  ids.add(r.id);
+  if (!TIPOS.includes(r.tipo)) errores.push(`${r.id}: tipo desconocido "${r.tipo}"`);
+  for (const t of r.tags) if (!TEMAS.includes(t)) errores.push(`${r.id}: tema desconocido "${t}"`);
+  for (const p of r.stops) {
+    if (!CATEGORIAS.includes(p[2])) errores.push(`${r.id} · ${p[0]}: categoría desconocida "${p[2]}"`);
+    if (p[4] < 1 || p[4] > r.days) errores.push(`${r.id} · ${p[0]}: día ${p[4]} fuera de 1..${r.days}`);
+  }
+}
+if (errores.length) {
+  console.error(errores.join("\n"));
+  process.exit(1);
+}
+
+/*
+ * Isidro pidió rutas nuevas "sin repetir ciudad". Avisa si una parada ya sale
+ * en otra ruta del catálogo (road trips o ciudades). Santiago es la meta del
+ * Camino y se queda aunque tenga su propia ruta de ciudad.
+ */
+const REPETIBLES = new Set(["santiago de compostela"]);
+// Se compara nombre y país: la Mérida de Yucatán no es la de Extremadura.
+const catalogo = readFileSync(new URL("../src/data/routeCatalog.data.ts", import.meta.url), "utf8");
+const paisDeCiudad = Object.fromEntries([...catalogo.matchAll(/^  (\S+): "([^"]+)",$/gm)].map((m) => [m[1], m[2]]));
+const CIUDADES_CATALOGO = [...catalogo.matchAll(/^  \["([^"]+)", \d+, \[/gm)].map((m) => `${m[1]}|${paisDeCiudad[m[1]] ?? "España"}`);
+const vistas = new Map(CIUDADES_CATALOGO.map((c) => [normalizar(c), "ciudades"]));
+for (const r of ROADTRIPS) {
+  for (const [nombre] of r.stops) {
+    const n = normalizar(`${nombre}|${r.country}`);
+    const antes = vistas.get(n);
+    if (antes && antes !== r.id && TERCERA_TANDA.includes(r) && !REPETIBLES.has(normalizar(nombre))) informe.push(`REPETIDA   ${r.id} · ${nombre}: ya sale en ${antes}`);
+    else vistas.set(n, r.id);
+  }
+}
+
 for (const ruta of ROADTRIPS) {
   const pendientes = ruta.stops.map(([nombre, consulta, categoria, minutos, dia, descripcion]) => ({
     nombre, categoria, minutos, dia, descripcion, consulta, ...candidatos(consulta), punto: null,
@@ -191,8 +245,16 @@ for (const ruta of ROADTRIPS) {
     continue;
   }
   // Los días se renumeran si alguno se quedó sin paradas, para que no haya
-  // un "Día 2" vacío en mitad de la ruta.
-  const diasConParadas = [...new Set(paradas.map((p) => p[5]))].sort((a, b) => a - b);
+  // un "Día 2" vacío en mitad de la ruta. En la tercera tanda sólo se quitan
+  // los días que se quedaron vacíos porque una parada no se pudo situar: los
+  // que ya venían sin parada son a propósito (dos días en Tokio, una noche
+  // de refugio en una ruta a pie).
+  const diasConParadas = TERCERA_TANDA.includes(ruta)
+    ? (() => {
+        const perdidos = new Set(ruta.stops.map((s) => s[4]).filter((d) => !paradas.some((p) => p[5] === d)));
+        return Array.from({ length: ruta.days }, (_, i) => i + 1).filter((d) => !perdidos.has(d));
+      })()
+    : [...new Set(paradas.map((p) => p[5]))].sort((a, b) => a - b);
   for (const p of paradas) p[5] = diasConParadas.indexOf(p[5]) + 1;
   const { maxSaltoKm: _sinUso, ...limpia } = ruta;
   // "Dolomitas en 5 días" con dos días sin resolver ya no son cinco.

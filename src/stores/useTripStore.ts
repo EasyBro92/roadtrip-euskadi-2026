@@ -829,6 +829,9 @@ export const useTripStore = create<TripStoreState>()(
         // editar la copia no afecta a nadie más.
         const paradas: Stop[] = [];
         const porDia = new Map<ID, ID[]>();
+        // Una ruta en tren o a pie se copia ya con ese medio entre paradas:
+        // sin esto el itinerario calcularía los tramos en coche.
+        const modoLlegada = template.tipo === "tren" ? "tren" : template.tipo === "a-pie" ? "pie" : undefined;
 
         for (const [posicion, dia] of dias.entries()) {
           // `dayIndex` de la plantilla cuenta desde 1; la posición del día, desde 0.
@@ -846,6 +849,7 @@ export const useTripStore = create<TripStoreState>()(
               shortDescription: plantilla.shortDescription,
               fullDescription: plantilla.shortDescription,
               recommendedDurationMinutes: plantilla.recommendedDurationMinutes,
+              ...(modoLlegada && paradas.length > 0 ? { modoLlegada } : {}),
             });
             paradas.push(parada);
             ids.push(parada.id);
