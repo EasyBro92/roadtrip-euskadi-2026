@@ -17,7 +17,7 @@ vi.mock("../routing/RoutingService", () => ({
 }));
 
 // Por defecto, como si la zona no estuviera preparada: así se prueba el camino por internet.
-const datos = vi.hoisted(() => ({ buscarLugar: vi.fn(async (_nombre: string): Promise<unknown> => null), sitiosCerca: vi.fn(async (): Promise<unknown> => null) }));
+const datos = vi.hoisted(() => ({ buscarLugar: vi.fn(async (_nombre: string): Promise<unknown> => null), sitiosCerca: vi.fn(async (): Promise<unknown> => null), fecha: vi.fn(async () => "2026-12-07T03:40:00Z") }));
 vi.mock("./DatosIncluidos", async (original) => ({
   ...(await original<typeof import("./DatosIncluidos")>()),
   DatosIncluidos: datos,
@@ -190,10 +190,11 @@ describe("con los datos que lleva la app", () => {
       sitio("Puente de Bizkaia", "m", 60),
     ]);
 
-    const { paradas } = await ItineraryGeneratorService.generate({ destino: "Bilbao", dias: 1, intereses: ["cultura", "gastronomia"], ritmo: "tranquilo", transporte: "pie" });
+    const { paradas, datosDel } = await ItineraryGeneratorService.generate({ destino: "Bilbao", dias: 1, intereses: ["cultura", "gastronomia"], ritmo: "tranquilo", transporte: "pie" });
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(GeocodingService.search).not.toHaveBeenCalled();
+    expect(datosDel).toBe("2026-12-07T03:40:00Z");
     // Un día tranquilo son tres: los dos museos más conocidos y donde comer, nada de monumentos.
     expect(paradas.map((p) => p.name).sort()).toEqual(["Casa Rufo", "Museo Guggenheim Bilbao", "Museo de Bellas Artes de Bilbao"].sort());
     expect(paradas.find((p) => p.name === "Museo Guggenheim Bilbao")).toMatchObject({ category: "cultura", relevancia: 90, foto: "https://upload.wikimedia.org/Museo Guggenheim Bilbao.jpg" });
