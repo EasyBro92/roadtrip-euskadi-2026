@@ -208,13 +208,28 @@ async function main() {
   mkdirSync(CARPETA, { recursive: true });
   const todas = teselasCubiertas(FUERA);
   const pedidas = process.argv.slice(2);
-  const claves = pedidas.length > 0 ? pedidas : todas;
-
   const indice = leerJson("indice.json") ?? { v: 1, teselas: {} };
+  // Primero las que no se han preparado nunca y luego las más antiguas: si se
+  // acaba el tiempo, la próxima vez se sigue por donde se quedó.
+  const claves = (pedidas.length > 0 ? pedidas : todas).sort((a, b) => (indice.teselas[a]?.f ?? "").localeCompare(indice.teselas[b]?.f ?? ""));
+  const limite = Number(process.env.TIEMPO_MAX_MIN || 0) * 60_000;
+  const inicio = Date.now();
   let fallos = 0;
   let cambiadas = 0;
+  let hechas = 0;
+
+  const guardarIndice = () => {
+    indice.generado = new Date().toISOString();
+    indice.teselas = Object.fromEntries(Object.entries(indice.teselas).sort(([a], [b]) => a.localeCompare(b)));
+    writeFileSync(new URL("indice.json", CARPETA), JSON.stringify(indice));
+  };
 
   for (const [n, clave] of claves.entries()) {
+    if (limite && Date.now() - inicio > limite) {
+      console.log(`Se acabó el tiempo: quedan ${claves.length - n} cuadrados para la próxima vez.`);
+      break;
+    }
+    hechas++;
     try {
       const sitios = await prepararTesela(clave);
       const antes = indice.teselas[clave]?.n;
@@ -228,21 +243,21 @@ async function main() {
       if (sitios.length > 0) writeFileSync(new URL(`${clave}.json`, CARPETA), contenido);
       if (indice.teselas[clave]?.h !== huella) cambiadas++;
       // `h` cambia con el contenido: la app lo usa para no servir un cuadrado viejo de su caché.
-      indice.teselas[clave] = { n: sitios.length, h: huella };
+      indice.teselas[clave] = { n: sitios.length, h: huella, f: new Date().toISOString().slice(0, 10) };
       console.log(`[${n + 1}/${claves.length}] ${clave}: ${sitios.length} sitios`);
     } catch (e) {
       fallos++;
       console.warn(`[${n + 1}/${claves.length}] ${clave}: falló (${e.message}); se deja lo anterior.`);
     }
+    // Cada diez, por si el proceso se corta de golpe.
+    if (hechas % 10 === 0) guardarIndice();
     await esperar(2000);
   }
 
-  indice.generado = new Date().toISOString();
-  indice.teselas = Object.fromEntries(Object.entries(indice.teselas).sort(([a], [b]) => a.localeCompare(b)));
-  writeFileSync(new URL("indice.json", CARPETA), JSON.stringify(indice));
-  console.log(`Hecho: ${cambiadas} cuadrados cambiados, ${fallos} fallos de ${claves.length}.`);
+  guardarIndice();
+  console.log(`Hecho: ${cambiadas} cuadrados cambiados, ${fallos} fallos de ${hechas}.`);
   // Si falla más de la mitad, algo va mal de verdad y el aviso de GitHub ayuda a enterarse.
-  if (fallos > claves.length / 2) process.exit(1);
+  if (fallos > hechas / 2) process.exit(1);
 }
 
 await main();

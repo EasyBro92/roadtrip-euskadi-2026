@@ -28,15 +28,19 @@ concurrency:
 jobs:
   datos:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 140
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      # Sin dependencias: el script sólo usa Node.
+      # Sin dependencias: el script sólo usa Node. Con tiempo tasado: lo que
+      # no le dé tiempo se queda para la semana siguiente (empieza por lo más
+      # antiguo), y lo hecho se guarda igualmente.
       - run: node scripts/datos-destinos.mjs
+        env:
+          TIEMPO_MAX_MIN: "100"
 
       - name: Guardar los datos nuevos
         id: guardar
