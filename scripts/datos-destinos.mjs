@@ -27,7 +27,16 @@ const FUERA = JSON.parse(readFileSync(new URL("./destinos-fuera.json", import.me
 
 /** Los servidores públicos piden identificarse con algo con lo que contactar. */
 const AGENTE = "EasyTravelDatos/1.0 (+https://github.com/EasyBro92/roadtrip-euskadi-2026)";
-const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+/*
+ * Tres instalaciones públicas con los mismos datos, una detrás de otra. En la
+ * primera carga una de ellas pasó horas contestando "runtime error: open64"
+ * a todo, y con sólo dos se perdían más de la mitad de las zonas.
+ */
+const OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+];
 const WDQS = "https://query.wikidata.org/sparql";
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
 
@@ -84,15 +93,15 @@ function consultaTesela(clave) {
 }
 
 async function pedirOverpass(consulta) {
-  let ultimo;
+  const errores = [];
   for (const servidor of OVERPASS) {
     try {
-      return await pedir(servidor, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: `data=${encodeURIComponent(consulta)}` }, 3);
+      return await pedir(servidor, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: `data=${encodeURIComponent(consulta)}` }, 2);
     } catch (e) {
-      ultimo = e;
+      errores.push(`${new URL(servidor).host}: ${e.message}`);
     }
   }
-  throw ultimo;
+  throw new Error(errores.join(" | "));
 }
 
 /** Las letras de los intereses a los que pertenece un sitio ("cm", "g"…). */
