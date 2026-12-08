@@ -14,7 +14,7 @@ on:
     # renueva una vez por semana; el script reparte el trabajo entre noches.
     - cron: "17 3 * * *"
   workflow_dispatch:
-  # Sólo para la primera carga, desde la rama del PR: se quita al tener los datos.
+  # Sólo para la primera carga, desde la rama del PR (por tandas): se quita al tener los datos.
   push:
     branches: [claude/project-thread-1lq5ca]
     paths: [".github/workflows/datos-destinos.yml"]
