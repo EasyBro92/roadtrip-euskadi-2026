@@ -190,7 +190,9 @@ async function prepararTesela(clave) {
     // El mismo sitio sale a veces como nodo y como edificio.
     if (vistos.has(id)) continue;
     vistos.add(id);
-    sitios.push({ id, nombre: tags.name, lat, lon, letras });
+    // El nombre en castellano si lo tiene: en Euskadi o Cataluña `name` suele
+    // ir en la lengua local ("Bilboko Guggenheim museoa").
+    sitios.push({ id, nombre: tags["name:es"] || tags.name, lat, lon, letras });
   }
   if (sitios.length === 0) return [];
 
