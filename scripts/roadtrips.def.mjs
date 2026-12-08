@@ -8,6 +8,8 @@
  *
  * Cada parada: [nombre, consulta para Nominatim, categoría, minutos, día, descripción]
  */
+import { TERCERA_TANDA } from "./roadtrips.mundo.def.mjs";
+
 const PRIMERA_TANDA = [
   {
     id: "ruta-pueblos-blancos",
@@ -1293,4 +1295,4 @@ const SEGUNDA_TANDA = [
     ], { maxSaltoKm: 400 }),
 ];
 
-export const ROADTRIPS = [...PRIMERA_TANDA, ...SEGUNDA_TANDA];
+export const ROADTRIPS = [...PRIMERA_TANDA, ...SEGUNDA_TANDA, ...TERCERA_TANDA];

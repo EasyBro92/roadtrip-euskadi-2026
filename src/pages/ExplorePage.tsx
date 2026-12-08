@@ -59,6 +59,9 @@ const PORTADA_TIPO: Record<RouteTipo, string> = {
   roadtrip: "linear-gradient(135deg,#1f6fd8,#0c3866)",
   escapada: "linear-gradient(135deg,#f97316,#db2777)",
   ciudad: "linear-gradient(135deg,#7c3aed,#4338ca)",
+  tren: "linear-gradient(135deg,#ef4444,#991b1b)",
+  "a-pie": "linear-gradient(135deg,#16a34a,#14532d)",
+  barco: "linear-gradient(135deg,#06b6d4,#0e5a8a)",
 };
 import { toISODate } from "../utils/dates";
 import { useEnPantalla } from "../hooks/useEnPantalla";
@@ -212,6 +215,11 @@ function FichaRuta({ ruta, distanciaKm }: { ruta: RouteTemplate; distanciaKm: nu
           {dias.map((dia) => (
             <div key={dia} className="mb-3">
               <p className="text-xs font-semibold uppercase text-(--color-text-muted)">Día {dia}</p>
+              {/* Un día sin parada es a propósito: un segundo día en Tokio,
+                  o una etapa a pie que acaba en un refugio. */}
+              {!ruta.stops.some((s) => s.dayIndex === dia) && (
+                <p className="mt-1 py-1.5 text-sm text-(--color-text-muted)">{tipo === "a-pie" ? "Etapa de montaña: se duerme en un refugio." : "Día libre para quedarse en el sitio anterior."}</p>
+              )}
               <ul className="mt-1">
                 {ruta.stops
                   .filter((s) => s.dayIndex === dia)
@@ -360,7 +368,7 @@ export function ExplorePage() {
          * espera detrás de "Filtros".
          */}
         <Seccion titulo="¿Qué tipo de viaje?">
-          <div className="grid grid-cols-3 gap-2.5 lg:gap-4">
+          <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-6 lg:gap-4">
             {TIPOS_DE_VIAJE.map((t) => (
               <TarjetaCategoria
                 key={t.id}

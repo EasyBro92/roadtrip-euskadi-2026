@@ -332,9 +332,9 @@ export function TripsPage() {
           </Seccion>
         )}
 
-        {/* Las rutas por tipo de viaje: tres tarjetas que llevan a Explorar ya filtrado. */}
+        {/* Las rutas por tipo de viaje: seis tarjetas que llevan a Explorar ya filtrado. */}
         <Seccion titulo="Explora por tipo de viaje" accion={{ etiqueta: "Ver temas", alPulsar: () => navigate("/explorar") }}>
-          <div className="grid grid-cols-3 gap-2.5 lg:gap-4">
+          <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-6 lg:gap-4">
             {TIPOS_DE_VIAJE.map((t) => (
               <TarjetaCategoria key={t.id} categoria={t} cuenta={contarTipo(TODAS_LAS_RUTAS, t.id)} activa={false} grande alPulsar={() => navigate(`/explorar?tipo=${t.id}`)} />
             ))}
