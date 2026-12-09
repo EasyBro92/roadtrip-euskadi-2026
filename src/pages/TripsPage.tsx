@@ -297,7 +297,7 @@ export function TripsPage() {
               {[
                 { etiqueta: "Mapa", icono: MapIcon, destino: "/mapa" },
                 { etiqueta: "Días", icono: Route, destino: "/itinerario" },
-                { etiqueta: "Dormir", icono: BedDouble, destino: "/mas/dormir" },
+                { etiqueta: "Hoteles", icono: BedDouble, destino: "/mas/dormir" },
                 { etiqueta: "Gastos", icono: Wallet, destino: "/gastos" },
               ].map((a) => (
                 <button

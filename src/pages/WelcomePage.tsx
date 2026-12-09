@@ -4,6 +4,9 @@ import { ArrowLeft, BedDouble, Car, Download, Gauge, MapPinned, Pencil, Settings
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { StatCard } from "../components/StatCard";
+import { TarjetaReservas } from "../components/TarjetaReservas";
+import { destinoDelViaje } from "../features/itinerary/alojamiento";
+import { shiftISODate } from "../utils/dates";
 import { useTripStats } from "../hooks/useTripStats";
 import { useTripStore } from "../stores/useTripStore";
 import { formatDateLong, formatEUR } from "../utils/format";
@@ -93,6 +96,19 @@ export function WelcomePage() {
         >
           {trip.currentStopId ? "Continuar el roadtrip" : "Comenzar roadtrip"}
         </button>
+
+        {/* Vuelo y hotel a la vista: escondido en "Más" no lo encontraba nadie. */}
+        {trip.days.length > 0 && (
+          <TarjetaReservas
+            className="mt-4 lg:mx-auto lg:max-w-2xl"
+            destino={destinoDelViaje(trip.days, stopsById, trip.name)}
+            ida={trip.startDate}
+            vuelta={trip.endDate !== trip.startDate ? trip.endDate : undefined}
+            salidaHotel={trip.endDate !== trip.startDate ? trip.endDate : shiftISODate(trip.startDate, 1)}
+            adultos={trip.travelers.length || 2}
+            alBuscarHotel={() => navigate("/mas/dormir")}
+          />
+        )}
 
         {/* Progreso del viaje, para que la portada diga algo aunque ya hayas empezado. */}
         {stats.visitedStops > 0 && (

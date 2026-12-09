@@ -37,6 +37,20 @@ export function urlSkyscanner(destino: string, fecha: ISODate): string {
   return `https://www.skyscanner.es/transport/flights/?${params.toString()}`;
 }
 
+/**
+ * Búsqueda de vuelos en Google Flights, con origen, destino y fechas.
+ *
+ * Google Flights entiende la búsqueda escrita (`q`), así que valen nombres de
+ * ciudad sin saber el código del aeropuerto: "Madrid" busca en Barajas, y
+ * "Bilbao" en Loiu. Sin `vuelta`, es sólo ida.
+ */
+export function urlVuelos(origen: string, destino: string, ida: ISODate, vuelta?: ISODate): string {
+  const desde = origen.trim() ? ` from ${origen.trim()}` : "";
+  const q = `Flights to ${destino.trim()}${desde} on ${ida}${vuelta ? ` through ${vuelta}` : " one way"}`;
+  const params = new URLSearchParams({ q, hl: "es", curr: "EUR" });
+  return `https://www.google.com/travel/flights?${params.toString()}`;
+}
+
 /** El día siguiente en formato ISO. La salida de un hotel es la mañana de después. */
 export function diaSiguiente(fecha: ISODate): ISODate {
   // Con el calendario, no pasando por UTC: `toISOString()` devolvía el día

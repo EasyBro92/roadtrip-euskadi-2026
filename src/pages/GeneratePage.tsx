@@ -30,6 +30,7 @@ import {
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CategoryThumb } from "../components/CategoryThumb";
+import { TarjetaReservas } from "../components/TarjetaReservas";
 import { etiquetaParada } from "../features/itinerary/etiquetaParada";
 import {
   ItineraryGeneratorService,
@@ -159,7 +160,7 @@ const CAMPO = "w-full bg-transparent text-base font-semibold text-[#1a1a1a] plac
 const ETIQUETA = "block text-[11px] font-medium text-[#595959]";
 
 /** La espera, con lo que se está haciendo en cada momento y el hueco de lo que viene. */
-function Cargando({ pasos, fase, avance, destino, alCancelar }: { pasos: { fase: FaseGeneracion; texto: string }[]; fase: FaseGeneracion; avance: number; destino: string; alCancelar: () => void }) {
+function Cargando({ pasos, fase, avance, destino, alCancelar, children }: { pasos: { fase: FaseGeneracion; texto: string }[]; fase: FaseGeneracion; avance: number; destino: string; alCancelar: () => void; children?: React.ReactNode }) {
   const actual = Math.max(0, pasos.findIndex((p) => p.fase === fase));
   // La barra avanza por pasos, y dentro del de "sitios" con lo que diga el servicio.
   const porcentaje = Math.round(((actual + Math.min(1, avance)) / pasos.length) * 100);
@@ -193,6 +194,8 @@ function Cargando({ pasos, fase, avance, destino, alCancelar }: { pasos: { fase:
           ))}
         </ol>
       </div>
+
+      {children}
 
       {/* El hueco de los días que vienen: se ve que algo se está montando. */}
       {[0, 1].map((n) => (
@@ -358,6 +361,21 @@ export function GeneratePage() {
 
   const porDia = new Map<number, SugerenciaParada[]>();
   for (const p of propuesta ?? []) porDia.set(p.dayIndex, [...(porDia.get(p.dayIndex) ?? []), p]);
+  // Vuelo y hotel del viaje: se ofrecen mientras se prepara la ruta, que es
+  // justo cuando uno se pregunta cómo llegar y dónde dormir.
+  const ultimoDia = shiftISODate(fechaInicio, Math.max(0, dias - 1));
+  const reservas = (
+    <TarjetaReservas
+      className="aparece-arriba mt-4"
+      titulo={generando ? "Mientras tanto: vuelo y hotel" : "Vuelo y hotel"}
+      destino={modo === "entre" ? origen : destino}
+      destinoHotel={destino}
+      ida={fechaInicio}
+      vuelta={modo === "entre" || dias <= 1 ? undefined : ultimoDia}
+      salidaHotel={dias <= 1 ? shiftISODate(fechaInicio, 1) : ultimoDia}
+      adultos={2}
+    />
+  );
   const nombreDestino = modo === "entre" && origen.trim() ? `${origen.trim()} → ${destino.trim()}` : destino.trim();
 
   return (
@@ -496,7 +514,11 @@ export function GeneratePage() {
         {modo === "destino" && <Opciones titulo="¿Cómo te mueves?" opciones={TRANSPORTES} elegidas={[transporte]} alPulsar={setTransporte} />}
 
         <div ref={resultados} className="scroll-mt-4">
-          {generando && <Cargando pasos={PASOS[modo]} fase={fase} avance={avance} destino={nombreDestino} alCancelar={cancelar} />}
+          {generando && (
+            <Cargando pasos={PASOS[modo]} fase={fase} avance={avance} destino={nombreDestino} alCancelar={cancelar}>
+              {reservas}
+            </Cargando>
+          )}
 
           {error && !generando && (
             <div className="aparece-arriba mt-6 rounded-(--radius-card) border-l-4 bg-(--color-surface) p-4 text-sm text-(--color-text) shadow-(--shadow-card)" style={{ borderLeftColor: "var(--color-accent)" }}>
@@ -528,6 +550,8 @@ export function GeneratePage() {
                   )}
                 </div>
               </div>
+
+              {reservas}
 
               <div className="cascada">
                 {[...porDia.entries()]

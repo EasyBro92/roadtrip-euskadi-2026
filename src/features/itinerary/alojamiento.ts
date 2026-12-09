@@ -93,3 +93,14 @@ export function nochesPorDia(days: TripDay[], stopsById: Record<ID, Stop>): Noch
 export function nochesSinAlojamiento(noches: NocheDelDia[]): NocheDelDia[] {
   return noches.slice(0, -1).filter((n) => !n.nombre);
 }
+
+/**
+ * A qué sitio se viaja, para buscar vuelo: la ciudad del primer día si está
+ * apuntada; si no, su primera parada; y si el viaje está vacío, su nombre.
+ */
+export function destinoDelViaje(days: TripDay[], stopsById: Record<ID, Stop>, nombreViaje: string): string {
+  const primero = days[0];
+  if (primero?.city) return primero.city;
+  const parada = (primero?.stopIds ?? []).map((id) => stopsById[id]).find((s) => s?.enabled && s.category !== "aparcamiento");
+  return parada?.name ?? nombreViaje;
+}
