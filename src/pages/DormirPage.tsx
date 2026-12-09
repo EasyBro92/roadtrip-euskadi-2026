@@ -1,21 +1,24 @@
-import { ArrowLeft, BedDouble, ExternalLink, MapPin } from "lucide-react";
+import { ArrowLeft, BedDouble, ChevronDown, MapPin, Search } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CategoryThumb } from "../components/CategoryThumb";
+import { HotelesCerca } from "../features/itinerary/HotelesCerca";
 import { nochesPorDia } from "../features/itinerary/alojamiento";
 import { useTripStore } from "../stores/useTripStore";
 import { useUIStore } from "../stores/useUIStore";
 import { formatDateLong } from "../utils/format";
 import { haversineDistanceMeters } from "../utils/geo";
-import { openExternalUrl } from "../utils/openExternal";
-import { diaSiguiente, urlBooking } from "../utils/reservas";
+import type { Coordinates } from "../types";
+import { diaSiguiente } from "../utils/reservas";
 
 /**
  * Dónde dormir cada noche, como la lista de reservas de Booking.
  *
  * Una tarjeta por noche con la fecha de entrada y salida, la ciudad y el
- * alojamiento si ya lo tienes. Si no, un botón que abre Booking con la
- * ciudad, las fechas y los viajeros ya puestos. La última noche no sale: ese
- * día se vuelve a casa.
+ * alojamiento si ya lo tienes. "Buscar hotel" despliega los alojamientos
+ * reales de alrededor (OpenStreetMap): cada uno abre su web oficial o, si no
+ * se sabe, Booking con ese hotel, las fechas y los viajeros ya puestos. La
+ * última noche no sale: ese día se vuelve a casa.
  */
 export function DormirPage() {
   const navigate = useNavigate();
@@ -25,6 +28,7 @@ export function DormirPage() {
   const setCurrentDay = useTripStore((s) => s.setCurrentDay);
   const setCurrentStop = useTripStore((s) => s.setCurrentStop);
   const setBottomSheetState = useUIStore((s) => s.setBottomSheetState);
+  const [abierta, setAbierta] = useState<string | null>(null);
 
   const noches = nochesPorDia(days, stopsById).slice(0, -1);
   const conSitio = noches.filter((n) => n.nombre).length;
@@ -46,6 +50,18 @@ export function DormirPage() {
       return cercano.name;
     }
     return sitios[sitios.length - 1]?.name ?? dia.title;
+  }
+
+  /**
+   * Dónde buscar hotel esa noche: junto al que ya tienes, o si no donde
+   * acabas el día (la última parada que no sea un aparcamiento).
+   */
+  function centroDe(dayId: string, hotelId: string | null): Coordinates | null {
+    const hotel = hotelId ? stopsById[hotelId] : null;
+    if (hotel) return hotel.coordinates;
+    const dia = days.find((d) => d.id === dayId);
+    const sitios = (dia?.stopIds ?? []).map((id) => stopsById[id]).filter((s) => s?.enabled && s.category !== "aparcamiento");
+    return sitios[sitios.length - 1]?.coordinates ?? null;
   }
 
   function verEnMapa(dayId: string, stopId: string) {
@@ -114,13 +130,26 @@ export function DormirPage() {
                   </button>
                 )}
                 <button
-                  onClick={() => openExternalUrl(urlBooking(ciudad, dia.date, diaSiguiente(dia.date), viajeros || 2))}
+                  onClick={() => setAbierta(abierta === noche.dayId ? null : noche.dayId)}
+                  aria-expanded={abierta === noche.dayId}
                   className={`flex flex-1 items-center justify-center gap-1.5 py-2.5 text-sm font-semibold ${parada ? "border-l text-(--color-text-muted)" : "bg-(--color-navigation) text-white"}`}
                   style={parada ? { borderColor: "var(--color-border)" } : undefined}
                 >
-                  <ExternalLink size={15} aria-hidden="true" /> {parada ? "Otras opciones" : "Buscar en Booking"}
+                  <Search size={15} aria-hidden="true" /> {parada ? "Otras opciones" : "Buscar hotel"}
+                  <ChevronDown size={15} aria-hidden="true" className={`transition-transform ${abierta === noche.dayId ? "rotate-180" : ""}`} />
                 </button>
               </div>
+              {abierta === noche.dayId && (
+                <HotelesCerca
+                  dayId={noche.dayId}
+                  centro={centroDe(noche.dayId, noche.stopId)}
+                  ciudad={ciudad}
+                  entrada={dia.date}
+                  salida={diaSiguiente(dia.date)}
+                  adultos={viajeros || 2}
+                  yaElegido={noche.nombre}
+                />
+              )}
             </li>
           );
         })}
@@ -128,3 +157,4 @@ export function DormirPage() {
     </div>
   );
 }
+

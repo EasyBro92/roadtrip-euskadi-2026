@@ -21,7 +21,7 @@ const GROUPS: { title: string; items: MoreItem[] }[] = [
     items: [
       { to: "/mas/copiloto", label: "Copiloto", description: "Recomendaciones según hora, día y presupuesto", icon: Sparkles },
       { to: "/mas/cerca", label: "Cerca de mí", description: "Gasolineras, talleres, farmacias y más", icon: Radar },
-      { to: "/mas/dormir", label: "Dónde dormir", description: "Cada noche del viaje, con Booking a un toque", icon: BedDouble },
+      { to: "/mas/dormir", label: "Dónde dormir", description: "Hoteles cerca de cada noche, con su web oficial o Booking", icon: BedDouble },
       { to: "/mas/documentos", label: "Reservas y documentos", description: "PDFs y localizadores, disponibles sin cobertura", icon: FileText },
       { to: "/mas/notas", label: "Notas del viaje", description: "Todo lo que has escrito, con búsqueda", icon: NotebookPen },
     ],
