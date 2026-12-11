@@ -1,11 +1,12 @@
-import { Compass, Download, Luggage, Wand2 } from "lucide-react";
+import { Compass, Download, Luggage, Plus } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import clsx from "clsx";
 
 const ENLACES = [
   { to: "/viajes", etiqueta: "Mis viajes", icono: Luggage },
   { to: "/explorar", etiqueta: "Explorar", icono: Compass },
-  { to: "/crear", etiqueta: "Crear con IA", icono: Wand2 },
+  // Una sola puerta para empezar: desde ahí se elige si con propuesta o a mano.
+  { to: "/nuevo", etiqueta: "Nuevo viaje", icono: Plus },
   { to: "/importar", etiqueta: "Importar", icono: Download },
 ];
 
@@ -18,7 +19,7 @@ const ENLACES = [
 export function EnlacesEscritorio({ sinCrear = false }: { sinCrear?: boolean }) {
   return (
     <nav aria-label="Secciones de la app" className="hidden items-center gap-1 lg:flex">
-      {ENLACES.filter((e) => !(sinCrear && e.to === "/crear")).map(({ to, etiqueta, icono: Icono }) => (
+      {ENLACES.filter((e) => !(sinCrear && e.to === "/nuevo")).map(({ to, etiqueta, icono: Icono }) => (
         <NavLink
           key={to}
           to={to}

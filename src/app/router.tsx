@@ -24,6 +24,7 @@ function pagina(cargar: () => Promise<Modulo>, nombre: string) {
 
 const WelcomePage = pagina(() => import("../pages/WelcomePage"), "WelcomePage");
 const TripsPage = pagina(() => import("../pages/TripsPage"), "TripsPage");
+const NuevoViajePage = pagina(() => import("../pages/NuevoViajePage"), "NuevoViajePage");
 const GeneratePage = pagina(() => import("../pages/GeneratePage"), "GeneratePage");
 const ExplorePage = pagina(() => import("../pages/ExplorePage"), "ExplorePage");
 const MapPage = pagina(() => import("../pages/MapPage"), "MapPage");
@@ -59,6 +60,7 @@ const PANTALLA_DE: Record<string, string> = {
   "/viajes": "TripsPage",
   "/explorar": "ExplorePage",
   "/crear": "GeneratePage",
+  "/nuevo": "NuevoViajePage",
   "/viaje": "WelcomePage",
   "/mapa": "MapPage",
   "/itinerario": "ItineraryPage",
@@ -164,6 +166,7 @@ export const router = crearRouter([
   { path: "/", element: <EntryRedirect /> },
   { path: "/viajes", element: withSuspense(<TripsPage />) },
   { path: "/explorar", element: withSuspense(<ExplorePage />) },
+  { path: "/nuevo", element: withSuspense(<NuevoViajePage />) },
   { path: "/crear", element: withSuspense(<GeneratePage />) },
   { path: "/importar", element: withSuspense(<ImportarPage />) },
 

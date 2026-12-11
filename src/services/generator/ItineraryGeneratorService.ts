@@ -305,6 +305,67 @@ function encadenarPorCercania(paradas: SugerenciaParada[], desde: Coordinates): 
   return ruta;
 }
 
+/**
+ * Reparte por días poniendo las comidas donde tocan.
+ *
+ * Antes se encadenaba todo por cercanía y luego se cortaba en días, y los
+ * restaurantes, que suelen estar juntos en el centro, salían seguidos: el
+ * día 1 de Bilbao eran tres restaurantes y un museo, cuatro horas y media
+ * comiendo. Ahora los sitios para ver se encadenan y se reparten primero, y
+ * a cada día se le pone una comida a media jornada y, si el ritmo da para
+ * ello, una cena al final: la más cercana al sitio que va justo antes.
+ */
+/** Comida a diario; con ritmo intenso, también cena. */
+export function comidasAlDia(porDia: number): number {
+  return porDia >= 6 ? 2 : 1;
+}
+
+export function repartirConComidas(paradas: SugerenciaParada[], porDia: number, dias: number, centro: Coordinates): SugerenciaParada[] {
+  const comidas = paradas.filter((p) => p.category === "gastronomia");
+  const sitios = paradas.filter((p) => p.category !== "gastronomia");
+  // Sólo comida, o sólo sitios: no hay nada que intercalar.
+  if (comidas.length === 0 || sitios.length === 0) {
+    const ordenadas = encadenarPorCercania(paradas, centro);
+    ordenadas.forEach((p, i) => (p.dayIndex = Math.floor(i / porDia) + 1));
+    return ordenadas;
+  }
+
+  const comidasPorDia = Math.min(comidasAlDia(porDia), Math.ceil(comidas.length / dias));
+  // Repartidos a partes iguales: si hay pocos sitios, mejor 2-2-2 que 3-3-0
+  // con un último día que sólo es un restaurante.
+  const sitiosPorDia = Math.max(1, Math.min(porDia - comidasPorDia, Math.ceil(sitios.length / dias)));
+  const ruta = encadenarPorCercania(sitios, centro);
+  const quedan = [...comidas];
+  const masCercana = (punto: Coordinates): SugerenciaParada | null => {
+    if (quedan.length === 0) return null;
+    let mejor = 0;
+    quedan.forEach((c, i) => {
+      if (haversineDistanceMeters(punto, c.coordinates) < haversineDistanceMeters(punto, quedan[mejor].coordinates)) mejor = i;
+    });
+    return quedan.splice(mejor, 1)[0];
+  };
+
+  const salida: SugerenciaParada[] = [];
+  for (let d = 1; d <= dias; d++) {
+    const delDia = ruta.slice((d - 1) * sitiosPorDia, d * sitiosPorDia);
+    if (delDia.length === 0 && quedan.length === 0) break;
+    const dia: SugerenciaParada[] = [];
+    // La comida, después de la primera mitad de la mañana.
+    const mitad = Math.ceil(delDia.length / 2);
+    dia.push(...delDia.slice(0, mitad));
+    const comida = masCercana(dia[dia.length - 1]?.coordinates ?? centro);
+    if (comida) dia.push(comida);
+    dia.push(...delDia.slice(mitad));
+    // La cena, al final, si el ritmo deja sitio para dos comidas.
+    if (comidasPorDia >= 2 && delDia.length > 0) {
+      const cena = masCercana(dia[dia.length - 1].coordinates);
+      if (cena) dia.push(cena);
+    }
+    for (const p of dia) salida.push({ ...p, dayIndex: d });
+  }
+  return salida;
+}
+
 /** Cuánto se aparta uno de la carretera para ver algo: 15 km, unos 15 minutos. */
 const DESVIO_M = 15000;
 
@@ -541,22 +602,25 @@ export const ItineraryGeneratorService = {
     for (const lista of porInteres.values()) lista.sort((a, b) => (b.relevancia ?? 0) - (a.relevancia ?? 0));
 
     const equilibradas: SugerenciaParada[] = [];
+    // Las comidas tienen tope: una al día (dos con ritmo intenso). Si no,
+    // con "Museos y Comer bien" medio viaje eran restaurantes.
+    const topeComidas = comidasAlDia(porDia) * peticion.dias;
+    let comidas = 0;
     let quedan = true;
     while (equilibradas.length < total && quedan) {
       quedan = false;
-      for (const lista of porInteres.values()) {
+      for (const [categoria, lista] of porInteres.entries()) {
+        if (categoria === "gastronomia" && comidas >= topeComidas && porInteres.size > 1) continue;
         const siguiente = lista.shift();
         if (!siguiente) continue;
         quedan = true;
+        if (categoria === "gastronomia") comidas++;
         equilibradas.push(siguiente);
         if (equilibradas.length >= total) break;
       }
     }
 
-    const ordenadas = encadenarPorCercania(equilibradas, centro);
-    ordenadas.forEach((parada, i) => {
-      parada.dayIndex = Math.floor(i / porDia) + 1;
-    });
+    const ordenadas = repartirConComidas(equilibradas, porDia, peticion.dias, centro);
 
     return { centro, paradas: ordenadas, datosDel };
   },
