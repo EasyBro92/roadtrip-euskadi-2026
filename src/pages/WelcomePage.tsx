@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { StatCard } from "../components/StatCard";
 import { TarjetaReservas } from "../components/TarjetaReservas";
 import { destinoDelViaje } from "../features/itinerary/alojamiento";
+import { TiraDeNoches } from "../features/itinerary/TarjetasHotel";
 import { shiftISODate } from "../utils/dates";
 import { useTripStats } from "../hooks/useTripStats";
 import { useTripStore } from "../stores/useTripStore";
@@ -98,6 +99,9 @@ export function WelcomePage() {
         >
           {trip.currentStopId ? "Continuar el roadtrip" : "Comenzar roadtrip"}
         </button>
+
+        {/* Las noches del viaje, cada una con su hotel o un "+" para añadirlo. */}
+        <TiraDeNoches className="mt-5 lg:mx-auto lg:max-w-4xl" />
 
         {/* Vuelo y hotel a la vista: escondido en "Más" no lo encontraba nadie. */}
         {trip.days.length > 0 && (

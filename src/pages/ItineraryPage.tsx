@@ -7,6 +7,7 @@ import { TarjetaHoy } from "../features/itinerary/TarjetaHoy";
 import { TituloPantalla } from "../components/TituloPantalla";
 import { useDaySwipe } from "../hooks/useDaySwipe";
 import { DayHeader } from "../features/itinerary/DayHeader";
+import { TarjetaDormirHoy } from "../features/itinerary/TarjetasHotel";
 import { FilteredStopList } from "../features/itinerary/FilteredStopList";
 import { AvisoDuracion } from "../features/itinerary/AvisoDuracion";
 import { ChipAviso } from "../features/itinerary/ChipAviso";
@@ -219,6 +220,8 @@ export function ItineraryPage() {
             <AvisoAlojamiento activeDayId={activeDayId} />
             <AvisoCierres stops={stops} fecha={activeDay.date} />
           </div>
+          {/* Sin hotel esa noche: arriba y bien grande, no al final de la lista. */}
+          {faltaHotelHoy && <TarjetaDormirHoy dayId={activeDayId} numeroDia={activeDay.index + 1} />}
         </div>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -256,16 +259,6 @@ export function ItineraryPage() {
           >
             <Plus size={16} aria-hidden="true" /> Buscar lugar
           </button>
-          {/* Sin hotel esa noche: el botón a la vista, no escondido en "Más". */}
-          {faltaHotelHoy && (
-            <button
-              onClick={() => openModal({ type: "anadir-hotel", dayId: activeDayId })}
-              className="col-span-2 flex items-center justify-center gap-1.5 rounded-(--radius-card) border py-3 text-sm font-semibold text-(--color-text)"
-              style={{ borderColor: "var(--color-hotel)" }}
-            >
-              <BedDouble size={16} className="text-(--color-hotel)" aria-hidden="true" /> Añadir hotel para esta noche
-            </button>
-          )}
         </div>
 
       </div>
@@ -381,11 +374,8 @@ function AvisoAlojamiento({ activeDayId }: { activeDayId: string }) {
         {hoy.nombre}
         {hoy.totalNoches > 1 && ` · noche ${hoy.numeroDeNoche}/${hoy.totalNoches}`}
       </ChipAviso>
-    ) : (
-      <ChipAviso icon={BedDouble} onClick={buscarHotel} label="Buscar hotel para esta noche">
-        <span className="font-semibold text-(--color-link)">Sin hotel · añadir</span>
-      </ChipAviso>
-    );
+    ) : // Sin hotel lo dice la tarjeta grande de debajo; aquí sobraría.
+    null;
   }
 
   return (
