@@ -9,6 +9,7 @@ import { destinoDelViaje } from "../features/itinerary/alojamiento";
 import { shiftISODate } from "../utils/dates";
 import { useTripStats } from "../hooks/useTripStats";
 import { useTripStore } from "../stores/useTripStore";
+import { useUIStore } from "../stores/useUIStore";
 import { formatDateLong, formatEUR } from "../utils/format";
 
 export function WelcomePage() {
@@ -16,6 +17,7 @@ export function WelcomePage() {
   const trip = useTripStore((s) => s.trip);
   const stats = useTripStats();
   const stopsById = useTripStore((s) => s.stopsById);
+  const openModal = useUIStore((s) => s.openModal);
 
   const vehiculo = [trip.vehicle.model, trip.vehicle.engine].filter(Boolean).join(" ").trim();
 
@@ -106,7 +108,7 @@ export function WelcomePage() {
             vuelta={trip.endDate !== trip.startDate ? trip.endDate : undefined}
             salidaHotel={trip.endDate !== trip.startDate ? trip.endDate : shiftISODate(trip.startDate, 1)}
             adultos={trip.travelers.length || 2}
-            alBuscarHotel={() => navigate("/mas/dormir")}
+            alBuscarHotel={() => openModal({ type: "anadir-hotel" })}
           />
         )}
 

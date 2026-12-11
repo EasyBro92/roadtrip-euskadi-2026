@@ -25,6 +25,7 @@ export type ModalState =
   | { type: "prompt"; title: string; message?: string; placeholder?: string; initialValue?: string; onSubmit: (valor: string) => void }
   | { type: "choice"; title: string; message?: string; options: { id: string; label: string }[]; onPick: (id: string) => void }
   | { type: "place-library"; dayId: string }
+  | { type: "anadir-hotel"; dayId?: string; titulo?: string }
   | { type: "add-place-search" }
   | { type: "share" }
   | { type: "offline" }

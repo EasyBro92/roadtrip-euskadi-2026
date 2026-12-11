@@ -395,7 +395,7 @@ export function repartirPorTramos(
  * Dónde está un sitio: primero en los datos de la app, que es instantáneo y
  * funciona sin conexión, y si no está, preguntando a Nominatim.
  */
-async function ubicar(nombre: string): Promise<Coordinates | null> {
+export async function ubicar(nombre: string): Promise<Coordinates | null> {
   const incluido = await DatosIncluidos.buscarLugar(nombre);
   if (incluido) return incluido;
   const [encontrado] = await GeocodingService.search(nombre, { limit: 1 });

@@ -36,6 +36,11 @@ function NuevoViaje({ onCerrar }: { onCerrar: () => void }) {
     pushToast(`Viaje "${name.trim()}" creado.`, "success");
     onCerrar();
     navigate("/viaje");
+    // Antes no se preguntaba por el hotel y la lista salía vacía: se ofrece
+    // ya, con los hoteles del primer sitio. "Cerrar" deja hacerlo más tarde.
+    if (useTripStore.getState().trip.days.length > 1) {
+      useUIStore.getState().openModal({ type: "anadir-hotel", titulo: "¿Dónde dormís la primera noche?" });
+    }
   }
 
   return (

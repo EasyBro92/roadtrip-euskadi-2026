@@ -357,6 +357,11 @@ export function GeneratePage() {
 
     pushToast(`Viaje "${nombre}" creado. Edítalo a tu gusto.`, "success");
     navigate("/viaje");
+    // Antes no se preguntaba por el hotel y la lista salía vacía: se ofrece
+    // ya, con los hoteles del primer sitio. "Cerrar" deja hacerlo más tarde.
+    if (useTripStore.getState().trip.days.length > 1) {
+      useUIStore.getState().openModal({ type: "anadir-hotel", titulo: "¿Dónde dormís la primera noche?" });
+    }
   }
 
   const porDia = new Map<number, SugerenciaParada[]>();

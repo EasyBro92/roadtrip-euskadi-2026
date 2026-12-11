@@ -14,8 +14,6 @@ import { LocationBreak } from "../features/itinerary/LocationBreak";
 import { SortableStopCard } from "../features/itinerary/SortableStopCard";
 import { AvisoTiempo } from "../features/itinerary/AvisoTiempo";
 import { toISODate } from "../utils/dates";
-import { openExternalUrl } from "../utils/openExternal";
-import { diaSiguiente, urlBooking } from "../utils/reservas";
 import { nochesPorDia, nochesSinAlojamiento } from "../features/itinerary/alojamiento";
 import { useDayClosures } from "../hooks/useDayClosures";
 import { useStopsOfDay } from "../hooks/useStopsOfDay";
@@ -64,6 +62,8 @@ export function ItineraryPage() {
   const canUndo = useTripStore((s) => s.canUndo());
   const pushSnapshot = useTripStore((s) => s.pushSnapshot);
   const openModal = useUIStore((s) => s.openModal);
+  const stopsDelViaje = useTripStore((s) => s.stopsById);
+  const faltaHotelHoy = nochesSinAlojamiento(nochesPorDia(days, stopsDelViaje)).some((n) => n.dayId === activeDayId);
   const addDay = useTripStore((s) => s.addDay);
   const pushToast = useUIStore((s) => s.pushToast);
 
@@ -256,6 +256,16 @@ export function ItineraryPage() {
           >
             <Plus size={16} aria-hidden="true" /> Buscar lugar
           </button>
+          {/* Sin hotel esa noche: el botón a la vista, no escondido en "Más". */}
+          {faltaHotelHoy && (
+            <button
+              onClick={() => openModal({ type: "anadir-hotel", dayId: activeDayId })}
+              className="col-span-2 flex items-center justify-center gap-1.5 rounded-(--radius-card) border py-3 text-sm font-semibold text-(--color-text)"
+              style={{ borderColor: "var(--color-hotel)" }}
+            >
+              <BedDouble size={16} className="text-(--color-hotel)" aria-hidden="true" /> Añadir hotel para esta noche
+            </button>
+          )}
         </div>
 
       </div>
@@ -338,7 +348,7 @@ function AvisoCierres({ stops, fecha }: { stops: Stop[]; fecha: ISODate }) {
 function AvisoAlojamiento({ activeDayId }: { activeDayId: string }) {
   const days = useTripStore((s) => s.trip.days);
   const stopsById = useTripStore((s) => s.stopsById);
-  const viajeros = useTripStore((s) => s.trip.travelers.length);
+  const openModal = useUIStore((s) => s.openModal);
 
   const noches = nochesPorDia(days, stopsById);
   const hoy = noches.find((n) => n.dayId === activeDayId);
@@ -349,11 +359,8 @@ function AvisoAlojamiento({ activeDayId }: { activeDayId: string }) {
   if (!hoy?.nombre && !faltaHoy) return null;
 
   function buscarHotel() {
-    const dia = days.find((d) => d.id === activeDayId);
-    if (!dia) return;
-    // La búsqueda ya lleva la ciudad y las fechas: sin acuerdos ni comisiones,
-    // sólo para no tener que teclearlas.
-    openExternalUrl(urlBooking(dia.city || dia.title, dia.date, diaSiguiente(dia.date), viajeros || 2));
+    // Los hoteles de alrededor, con su ficha y la comparación de precios.
+    openModal({ type: "anadir-hotel", dayId: activeDayId });
   }
 
   /*
@@ -376,7 +383,7 @@ function AvisoAlojamiento({ activeDayId }: { activeDayId: string }) {
       </ChipAviso>
     ) : (
       <ChipAviso icon={BedDouble} onClick={buscarHotel} label="Buscar hotel para esta noche">
-        <span className="text-(--color-text-muted)">Sin hotel · buscar</span>
+        <span className="font-semibold text-(--color-link)">Sin hotel · añadir</span>
       </ChipAviso>
     );
   }

@@ -51,6 +51,33 @@ export function urlVuelos(origen: string, destino: string, ida: ISODate, vuelta?
   return `https://www.google.com/travel/flights?${params.toString()}`;
 }
 
+/**
+ * Google Hoteles: la misma comparación de precios que sale al tocar un hotel
+ * en Google Maps (Booking, Expedia, la web del propio hotel…), con las fechas.
+ */
+export function urlGoogleHoteles(busqueda: string, entrada: ISODate, salida: ISODate, adultos = 2): string {
+  const params = new URLSearchParams({
+    q: busqueda,
+    checkin: entrada,
+    checkout: salida,
+    adults: String(Math.max(1, adultos)),
+    hl: "es",
+    curr: "EUR",
+  });
+  return `https://www.google.com/travel/search?${params.toString()}`;
+}
+
+/** Expedia, otra web para comparar, con destino y fechas. */
+export function urlExpedia(busqueda: string, entrada: ISODate, salida: ISODate, adultos = 2): string {
+  const params = new URLSearchParams({ destination: busqueda, startDate: entrada, endDate: salida, adults: String(Math.max(1, adultos)) });
+  return `https://www.expedia.es/Hotel-Search?${params.toString()}`;
+}
+
+/** El sitio en Google Maps, que enseña fotos, reseñas y precios del hotel. */
+export function urlGoogleMaps(busqueda: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busqueda)}`;
+}
+
 /** El día siguiente en formato ISO. La salida de un hotel es la mañana de después. */
 export function diaSiguiente(fecha: ISODate): ISODate {
   // Con el calendario, no pasando por UTC: `toISOString()` devolvía el día
