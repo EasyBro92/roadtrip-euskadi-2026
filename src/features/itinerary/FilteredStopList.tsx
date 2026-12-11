@@ -1,4 +1,5 @@
-import { ArrowLeft, MapPin, X } from "lucide-react";
+import { ArrowLeft, BedDouble, MapPin, Plus, X } from "lucide-react";
+import { useUIStore } from "../../stores/useUIStore";
 import { Vacio } from "../../components/Vacio";
 import { useNavigate } from "react-router-dom";
 import { useTripStore } from "../../stores/useTripStore";
@@ -35,6 +36,7 @@ export function FilteredStopList({ categoria }: { categoria: StopCategory }) {
   const stopsById = useTripStore((s) => s.stopsById);
   const setCurrentStop = useTripStore((s) => s.setCurrentStop);
   const navigate = useNavigate();
+  const openModal = useUIStore((s) => s.openModal);
 
   const encontradas = trip.days.flatMap((dia) =>
     dia.stopIds
@@ -65,7 +67,27 @@ export function FilteredStopList({ categoria }: { categoria: StopCategory }) {
       </div>
 
       <div className="safe-x mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-8">
-        {encontradas.length === 0 && <Vacio icon={MapPin} titulo="Ninguna parada de esta categoría" />}
+        {encontradas.length === 0 &&
+          (categoria === "hotel" ? (
+            <Vacio
+              icon={BedDouble}
+              titulo="Aún no tienes hotel en este viaje"
+              texto="Mira los hoteles del sitio donde acabas cada día, o de donde estás, y compara sus precios."
+              accion={{ etiqueta: "Añadir hotel", onClick: () => openModal({ type: "anadir-hotel" }) }}
+            />
+          ) : (
+            <Vacio icon={MapPin} titulo="Ninguna parada de esta categoría" />
+          ))}
+
+        {categoria === "hotel" && encontradas.length > 0 && (
+          <button
+            onClick={() => openModal({ type: "anadir-hotel" })}
+            className="flex w-full items-center justify-center gap-1.5 rounded-(--radius-card) border border-dashed py-3 text-sm font-semibold text-(--color-link)"
+            style={{ borderColor: "var(--color-navigation)" }}
+          >
+            <Plus size={16} aria-hidden="true" /> Añadir otro hotel
+          </button>
+        )}
 
         {encontradas.map(({ parada, dia }) => (
           <button

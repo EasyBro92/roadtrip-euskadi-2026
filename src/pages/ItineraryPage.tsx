@@ -7,6 +7,7 @@ import { TarjetaHoy } from "../features/itinerary/TarjetaHoy";
 import { TituloPantalla } from "../components/TituloPantalla";
 import { useDaySwipe } from "../hooks/useDaySwipe";
 import { DayHeader } from "../features/itinerary/DayHeader";
+import { TarjetaDormirHoy } from "../features/itinerary/TarjetasHotel";
 import { FilteredStopList } from "../features/itinerary/FilteredStopList";
 import { AvisoDuracion } from "../features/itinerary/AvisoDuracion";
 import { ChipAviso } from "../features/itinerary/ChipAviso";
@@ -14,8 +15,6 @@ import { LocationBreak } from "../features/itinerary/LocationBreak";
 import { SortableStopCard } from "../features/itinerary/SortableStopCard";
 import { AvisoTiempo } from "../features/itinerary/AvisoTiempo";
 import { toISODate } from "../utils/dates";
-import { openExternalUrl } from "../utils/openExternal";
-import { diaSiguiente, urlBooking } from "../utils/reservas";
 import { nochesPorDia, nochesSinAlojamiento } from "../features/itinerary/alojamiento";
 import { useDayClosures } from "../hooks/useDayClosures";
 import { useStopsOfDay } from "../hooks/useStopsOfDay";
@@ -64,6 +63,8 @@ export function ItineraryPage() {
   const canUndo = useTripStore((s) => s.canUndo());
   const pushSnapshot = useTripStore((s) => s.pushSnapshot);
   const openModal = useUIStore((s) => s.openModal);
+  const stopsDelViaje = useTripStore((s) => s.stopsById);
+  const faltaHotelHoy = nochesSinAlojamiento(nochesPorDia(days, stopsDelViaje)).some((n) => n.dayId === activeDayId);
   const addDay = useTripStore((s) => s.addDay);
   const pushToast = useUIStore((s) => s.pushToast);
 
@@ -219,6 +220,8 @@ export function ItineraryPage() {
             <AvisoAlojamiento activeDayId={activeDayId} />
             <AvisoCierres stops={stops} fecha={activeDay.date} />
           </div>
+          {/* Sin hotel esa noche: arriba y bien grande, no al final de la lista. */}
+          {faltaHotelHoy && <TarjetaDormirHoy dayId={activeDayId} numeroDia={activeDay.index + 1} />}
         </div>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -338,7 +341,7 @@ function AvisoCierres({ stops, fecha }: { stops: Stop[]; fecha: ISODate }) {
 function AvisoAlojamiento({ activeDayId }: { activeDayId: string }) {
   const days = useTripStore((s) => s.trip.days);
   const stopsById = useTripStore((s) => s.stopsById);
-  const viajeros = useTripStore((s) => s.trip.travelers.length);
+  const openModal = useUIStore((s) => s.openModal);
 
   const noches = nochesPorDia(days, stopsById);
   const hoy = noches.find((n) => n.dayId === activeDayId);
@@ -349,11 +352,8 @@ function AvisoAlojamiento({ activeDayId }: { activeDayId: string }) {
   if (!hoy?.nombre && !faltaHoy) return null;
 
   function buscarHotel() {
-    const dia = days.find((d) => d.id === activeDayId);
-    if (!dia) return;
-    // La búsqueda ya lleva la ciudad y las fechas: sin acuerdos ni comisiones,
-    // sólo para no tener que teclearlas.
-    openExternalUrl(urlBooking(dia.city || dia.title, dia.date, diaSiguiente(dia.date), viajeros || 2));
+    // Los hoteles de alrededor, con su ficha y la comparación de precios.
+    openModal({ type: "anadir-hotel", dayId: activeDayId });
   }
 
   /*
@@ -374,11 +374,8 @@ function AvisoAlojamiento({ activeDayId }: { activeDayId: string }) {
         {hoy.nombre}
         {hoy.totalNoches > 1 && ` · noche ${hoy.numeroDeNoche}/${hoy.totalNoches}`}
       </ChipAviso>
-    ) : (
-      <ChipAviso icon={BedDouble} onClick={buscarHotel} label="Buscar hotel para esta noche">
-        <span className="text-(--color-text-muted)">Sin hotel · buscar</span>
-      </ChipAviso>
-    );
+    ) : // Sin hotel lo dice la tarjeta grande de debajo; aquí sobraría.
+    null;
   }
 
   return (

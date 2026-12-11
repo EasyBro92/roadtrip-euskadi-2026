@@ -15,7 +15,7 @@ export const PANTALLAS_DE_LA_APP: PantallaDeLaApp[] = [
   { ruta: "/itinerario", nombre: "Itinerario", palabras: ["itinerario", "paradas", "dias", "plan", "ruta"] },
   { ruta: "/diario", nombre: "Diario", palabras: ["diario", "escribir", "recuerdos", "hoy"] },
   { ruta: "/gastos", nombre: "Gastos", palabras: ["gastos", "dinero", "pagar", "cuentas", "presupuesto", "bote", "deudas"] },
-  { ruta: "/mas/dormir", nombre: "Dónde dormir", palabras: ["dormir", "hotel", "alojamiento", "noche", "booking"] },
+  { ruta: "/mas/dormir", nombre: "Hoteles y vuelos", palabras: ["dormir", "hotel", "alojamiento", "noche", "booking", "vuelo", "avion", "flights"] },
   { ruta: "/mas/documentos", nombre: "Reservas y documentos", palabras: ["reservas", "documentos", "billetes", "entradas", "seguro", "cancelacion"] },
   { ruta: "/mas/album", nombre: "Álbum de fotos", palabras: ["fotos", "album", "imagenes", "galeria"] },
   { ruta: "/mas/coche", nombre: "Mi coche", palabras: ["coche", "gasolina", "gasoil", "repostar", "combustible", "consumo"] },

@@ -24,6 +24,8 @@ export interface Alojamiento {
   /** Web oficial, ya comprobada: siempre http(s) absoluta. */
   web?: string;
   telefono?: string;
+  /** "Calle Mayor 3, Bilbao", si OpenStreetMap la tiene. */
+  direccion?: string;
 }
 
 export const ETIQUETA_TIPO: Record<TipoAlojamiento, string> = {
@@ -89,6 +91,12 @@ function leerEstrellas(valor?: string): number | undefined {
   return n >= 1 && n <= 5 ? n : undefined;
 }
 
+function leerDireccion(tags: Record<string, string>): string | undefined {
+  const calle = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
+  const texto = [calle, tags["addr:city"]].filter(Boolean).join(", ");
+  return texto || undefined;
+}
+
 /** Un elemento de Overpass convertido en alojamiento, o null si no sirve. */
 export function leerAlojamiento(el: ElementoOverpass, centro: Coordinates): Alojamiento | null {
   const lat = el.lat ?? el.center?.lat;
@@ -110,6 +118,7 @@ export function leerAlojamiento(el: ElementoOverpass, centro: Coordinates): Aloj
     estrellas: leerEstrellas(tags.stars),
     web: limpiarWeb(tags.website ?? tags["contact:website"] ?? tags.url),
     telefono: tags.phone ?? tags["contact:phone"],
+    direccion: leerDireccion(tags),
   };
 }
 

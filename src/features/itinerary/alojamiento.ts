@@ -1,4 +1,5 @@
-import type { ID, Stop, TripDay } from "../../types";
+import type { Coordinates, ID, Stop, TripDay } from "../../types";
+import { haversineDistanceMeters } from "../../utils/geo";
 
 export interface NocheDelDia {
   dayId: ID;
@@ -92,4 +93,42 @@ export function nochesPorDia(days: TripDay[], stopsById: Record<ID, Stop>): Noch
  */
 export function nochesSinAlojamiento(noches: NocheDelDia[]): NocheDelDia[] {
   return noches.slice(0, -1).filter((n) => !n.nombre);
+}
+
+/**
+ * A qué sitio se viaja, para buscar vuelo: la ciudad del primer día si está
+ * apuntada; si no, su primera parada; y si el viaje está vacío, su nombre.
+ */
+export function destinoDelViaje(days: TripDay[], stopsById: Record<ID, Stop>, nombreViaje: string): string {
+  const primero = days[0];
+  if (primero?.city) return primero.city;
+  const parada = (primero?.stopIds ?? []).map((id) => stopsById[id]).find((s) => s?.enabled && s.category !== "aparcamiento");
+  return parada?.name ?? nombreViaje;
+}
+
+/**
+ * Dónde se duerme un día: el nombre para buscar y el punto alrededor del que
+ * mirar hoteles.
+ *
+ * El nombre es la ciudad apuntada; si no hay, un sitio del día que no sea el
+ * propio hotel ni un aparcamiento (buscar en Booking por el nombre del hotel
+ * sólo encuentra ese hotel): el más cercano al hotel si lo hay, si no el
+ * último del día, que es donde acabas. El punto es el hotel, o esa última
+ * parada.
+ */
+export function lugarDeLaNoche(dia: TripDay, stopsById: Record<ID, Stop>, hotelId: ID | null): { ciudad: string; centro: Coordinates | null } {
+  const sitios = dia.stopIds.map((id) => stopsById[id]).filter((s) => s?.enabled && s.category !== "hotel" && s.category !== "aparcamiento");
+  const hotel = hotelId ? stopsById[hotelId] : null;
+  let ciudad = dia.city;
+  if (!ciudad) {
+    if (hotel && sitios.length > 0) {
+      ciudad = [...sitios].sort(
+        (a, b) => haversineDistanceMeters(a.coordinates, hotel.coordinates) - haversineDistanceMeters(b.coordinates, hotel.coordinates),
+      )[0].name;
+    } else {
+      ciudad = sitios[sitios.length - 1]?.name ?? dia.title;
+    }
+  }
+  const centro = hotel?.coordinates ?? sitios[sitios.length - 1]?.coordinates ?? null;
+  return { ciudad, centro };
 }

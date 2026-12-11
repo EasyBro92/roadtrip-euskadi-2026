@@ -26,6 +26,7 @@ const cargas = {
   resena: () => import("../features/reviews/ReviewModal"),
   dia: () => import("./DayPickerModal"),
   viajes: () => import("./TripSwitcherModal"),
+  hotel: () => import("../features/itinerary/AnadirHotelModal"),
 };
 
 const FichaParadaModal = lazy(() => cargas.ficha().then((m) => ({ default: m.FichaParadaModal })));
@@ -34,6 +35,7 @@ const StopEditorModal = lazy(() => cargas.editor().then((m) => ({ default: m.Sto
 const EditarGastoModal = lazy(() => cargas.gasto().then((m) => ({ default: m.EditarGastoModal })));
 const ReviewModal = lazy(() => cargas.resena().then((m) => ({ default: m.ReviewModal })));
 const DayPickerModal = lazy(() => cargas.dia().then((m) => ({ default: m.DayPickerModal })));
+const AnadirHotelModal = lazy(() => cargas.hotel().then((m) => ({ default: m.AnadirHotelModal })));
 const TripSwitcherModal = lazy(() => cargas.viajes().then((m) => ({ default: m.TripSwitcherModal })));
 
 /** Trae los modales en segundo plano. Sin conexión falla en silencio: ya se intentará al abrirlos. */
@@ -79,6 +81,7 @@ export function ModalHost() {
   if (modal.type === "day-picker") return <DayPickerModal title={modal.title} message={modal.message} onPick={modal.onPick} />;
 
   if (modal.type === "place-library") return <PlaceLibraryModal dayId={modal.dayId} />;
+  if (modal.type === "anadir-hotel") return <AnadirHotelModal dayId={modal.dayId} titulo={modal.titulo} />;
 
   if (modal.type === "trip-switcher") return <TripSwitcherModal />;
   if (modal.type === "review") return <ReviewModal tipo={modal.tipo} targetId={modal.targetId} nombre={modal.nombre} />;
