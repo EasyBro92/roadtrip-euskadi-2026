@@ -142,7 +142,7 @@ export function HotelesCerca({ dayId, centro, ciudad, entrada, salida, adultos, 
         onClick={() => openExternalUrl(urlGoogleHoteles(`Hoteles en ${ciudad}`, entrada, salida, adultos))}
         className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-sm font-medium text-(--color-link)"
       >
-        <ExternalLink size={14} aria-hidden="true" /> Comparar precios en todo {ciudad}
+        <ExternalLink size={14} aria-hidden="true" /> Comparar precios en {ciudad}
       </button>
       <p className="text-center text-[11px] text-(--color-text-muted)">Datos de OpenStreetMap. La reserva se hace en la web de cada sitio.</p>
     </div>

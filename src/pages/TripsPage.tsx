@@ -2,7 +2,7 @@ import { Logo } from "../components/Logo";
 import { TarjetaCategoria } from "../features/explore/TarjetaCategoria";
 import { TIPOS_DE_VIAJE, contarTipo } from "../features/explore/categorias";
 import { EnlacesEscritorio } from "../app/layout/EnlacesEscritorio";
-import { BedDouble, Compass, Sparkles, Download, Map as MapIcon, Plus, Route, Search, Wallet, Wand2 } from "lucide-react";
+import { ArrowRight, BedDouble, Compass, Sparkles, Download, Map as MapIcon, Plus, Route, Search, Wallet, Wand2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { SwipeToDelete } from "../components/SwipeToDelete";
@@ -16,84 +16,6 @@ import { useTripStore } from "../stores/useTripStore";
 import { useUIStore } from "../stores/useUIStore";
 import type { RouteTemplate } from "../types";
 import { toISODate } from "../utils/dates";
-
-/** Formulario mínimo para arrancar un viaje: lo demás se edita ya dentro. */
-function NuevoViaje({ onCerrar }: { onCerrar: () => void }) {
-  const createTrip = useTripStore((s) => s.createTrip);
-  const pushToast = useUIStore((s) => s.pushToast);
-  const navigate = useNavigate();
-
-  const [name, setName] = useState("");
-  const [startDate, setStartDate] = useState(toISODate(new Date()));
-  const [dayCount, setDayCount] = useState(3);
-
-  function crear() {
-    if (!name.trim()) {
-      pushToast("Ponle un nombre al viaje.", "error");
-      return;
-    }
-    createTrip({ name, startDate, dayCount });
-    pushToast(`Viaje "${name.trim()}" creado.`, "success");
-    onCerrar();
-    navigate("/viaje");
-    // Antes no se preguntaba por el hotel y la lista salía vacía: se ofrece
-    // ya, con los hoteles del primer sitio. "Cerrar" deja hacerlo más tarde.
-    if (useTripStore.getState().trip.days.length > 1) {
-      useUIStore.getState().openModal({ type: "anadir-hotel", titulo: "¿Dónde dormís la primera noche?" });
-    }
-  }
-
-  return (
-    <div className="rounded-(--radius-card) border bg-(--color-surface) p-4 shadow-(--shadow-card)" style={{ borderColor: "var(--color-border)" }}>
-      <h2 className="text-sm font-semibold">Nuevo viaje</h2>
-
-      <label className="mt-3 block text-xs text-(--color-text-muted)">
-        Nombre
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Ruta por la Costa Brava"
-          className="mt-1 w-full rounded-(--radius-control) border bg-(--color-bg) px-3 py-2.5 text-sm text-(--color-text)"
-          style={{ borderColor: "var(--color-border)" }}
-        />
-      </label>
-
-      <div className="mt-3 flex gap-2">
-        <label className="flex-1 text-xs text-(--color-text-muted)">
-          Primer día
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="mt-1 w-full rounded-(--radius-control) border bg-(--color-bg) px-3 py-2.5 text-sm text-(--color-text)"
-            style={{ borderColor: "var(--color-border)" }}
-          />
-        </label>
-        <label className="w-24 text-xs text-(--color-text-muted)">
-          Días
-          <input
-            type="number"
-            min={1}
-            max={60}
-            value={dayCount}
-            onChange={(e) => setDayCount(Number(e.target.value))}
-            className="mt-1 w-full rounded-(--radius-control) border bg-(--color-bg) px-3 py-2.5 text-sm text-(--color-text)"
-            style={{ borderColor: "var(--color-border)" }}
-          />
-        </label>
-      </div>
-
-      <div className="mt-4 flex gap-2">
-        <button onClick={onCerrar} className="flex-1 rounded-full border py-2.5 text-sm font-medium" style={{ borderColor: "var(--color-border)" }}>
-          Cancelar
-        </button>
-        <button onClick={crear} className="flex-1 rounded-(--radius-control) boton-brillo bg-(--color-navigation) py-2.5 text-sm font-medium text-white">
-          Crear viaje
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function demoYaCargada(): boolean {
   try {
@@ -148,7 +70,7 @@ export function TripsPage() {
   const pushToast = useUIStore((s) => s.pushToast);
   const navigate = useNavigate();
 
-  const [creando, setCreando] = useState(false);
+  const [buscado, setBuscado] = useState("");
   const [ideas] = useState(ideasDelDia);
   const [cargandoEjemplo, setCargandoEjemplo] = useState(false);
   const [params] = useSearchParams();
@@ -201,9 +123,9 @@ export function TripsPage() {
   // Las cuatro formas de empezar un viaje, en tarjetas con su explicación:
   // como botones sueltos en la cabecera no se entendía qué hacía cada uno.
   const accesos = [
-    { etiqueta: "Crear con IA", frase: "Dime un destino y te monto la ruta", icono: Wand2, alPulsar: () => navigate("/crear") },
+    { etiqueta: "Nuevo viaje", frase: "Destino y fechas, y te ayudo a montarlo", icono: Plus, alPulsar: () => navigate("/nuevo") },
+    { etiqueta: "Propónme un plan", frase: "Te reparto los sitios de cada día", icono: Wand2, alPulsar: () => navigate("/crear") },
     { etiqueta: "Explorar rutas", frase: `${TODAS_LAS_RUTAS.length} rutas ya montadas`, icono: Compass, alPulsar: () => navigate("/explorar") },
-    { etiqueta: "Viaje vacío", frase: "Empieza de cero, a tu manera", icono: Plus, alPulsar: () => setCreando(true) },
     { etiqueta: "Importar", frase: "Un viaje que te han pasado", icono: Download, alPulsar: () => navigate("/importar") },
   ];
 
@@ -226,23 +148,36 @@ export function TripsPage() {
         </p>
 
         {/* El buscador con el borde amarillo grueso: es lo que más se ve
-            de la portada y lo que más se usa. */}
-        <button
-          onClick={() => navigate("/crear")}
-          className="aparece-arriba levanta relative mt-4 flex w-full items-center gap-3 rounded-2xl border-[3px] border-(--color-accent) bg-white px-4 py-3.5 text-left text-[#1a1a1a] shadow-lg lg:mt-8 lg:px-6 lg:py-5"
-          style={{ animationDelay: "120ms" }}
+            de la portada y lo que más se usa. Antes era un botón que parecía
+            una caja de texto pero no dejaba escribir; ahora se escribe aquí
+            y se sigue con fechas y viajeros ya con el destino puesto. */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = buscado.trim();
+            navigate(q ? `/nuevo?destino=${encodeURIComponent(q)}` : "/nuevo");
+          }}
+          className="aparece-arriba levanta relative mt-4 flex w-full items-center gap-3 rounded-2xl border-[3px] border-(--color-accent) bg-white py-2 pl-4 pr-2 text-left text-[#1a1a1a] shadow-lg lg:mt-8 lg:py-3 lg:pl-6 lg:pr-3"
+          style={{ animationDelay: "120ms", colorScheme: "light" }}
         >
           <Search size={20} className="shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-base font-semibold">¿A dónde quieres ir?</span>
-            <span className="block truncate text-xs text-[#595959]">Dime un destino y te monto la ruta día a día</span>
-          </span>
-          <Wand2 size={18} className="shrink-0 text-(--color-navigation) lg:hidden" aria-hidden="true" />
-          {/* En el ordenador, el botón de buscar al final de la caja, como en una web de reservas. */}
-          <span className="boton-brillo hidden shrink-0 items-center gap-2 rounded-lg bg-(--color-navigation) px-6 py-3 text-base font-bold text-white lg:flex">
-            <Wand2 size={18} aria-hidden="true" /> Crear ruta
-          </span>
-        </button>
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">¿A dónde quieres ir?</span>
+            <input
+              value={buscado}
+              onChange={(e) => setBuscado(e.target.value)}
+              placeholder="¿A dónde quieres ir?"
+              enterKeyHint="go"
+              className="w-full bg-transparent py-1.5 text-base font-semibold placeholder:font-semibold placeholder:text-[#1a1a1a] focus:outline-none focus:placeholder:text-[#8a8a8a] lg:text-lg"
+            />
+          </label>
+          <button
+            type="submit"
+            className="boton-brillo flex shrink-0 items-center gap-2 rounded-xl bg-(--color-navigation) px-4 py-2.5 text-sm font-bold text-white lg:px-6 lg:py-3 lg:text-base"
+          >
+            Empezar <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </form>
 
       </header>
 
@@ -262,12 +197,6 @@ export function TripsPage() {
               <span className="block text-xs text-(--color-text-muted)">Costa Brava en 4 días, con gastos, diario, reservas y el primer día hecho.</span>
             </span>
           </button>
-        )}
-
-        {creando && (
-          <div className="mt-5">
-            <NuevoViaje onCerrar={() => setCreando(false)} />
-          </div>
         )}
 
         <Seccion titulo="Empieza un viaje">

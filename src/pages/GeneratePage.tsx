@@ -27,8 +27,8 @@ import {
   Wand2,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CategoryThumb } from "../components/CategoryThumb";
 import { TarjetaReservas } from "../components/TarjetaReservas";
 import { etiquetaParada } from "../features/itinerary/etiquetaParada";
@@ -235,6 +235,12 @@ function duracion(minutos: number): string {
  */
 export function GeneratePage() {
   const navigate = useNavigate();
+  // Desde "Nuevo viaje" se llega con destino, fechas y viajeros ya puestos:
+  // no se vuelve a preguntar lo mismo, y la propuesta arranca sola.
+  const [params] = useSearchParams();
+  const desdeNuevo = params.get("auto") === "1";
+  const nombrePedido = params.get("nombre")?.trim() ?? "";
+  const viajeros = Math.max(1, Number(params.get("viajeros")) || 1);
   const createTrip = useTripStore((s) => s.createTrip);
   const addStop = useTripStore((s) => s.addStop);
   const pushToast = useUIStore((s) => s.pushToast);
@@ -245,11 +251,14 @@ export function GeneratePage() {
   const [km, setKm] = useState<number | null>(null);
   /** De qué día son los datos que lleva la app, si la propuesta salió de ellos. */
   const [datosDel, setDatosDel] = useState<string | null>(null);
-  const [destino, setDestino] = useState("");
-  const [dias, setDias] = useState(3);
+  const [destino, setDestino] = useState(params.get("destino") ?? "");
+  const [dias, setDias] = useState(() => Math.min(MAX_DIAS, Math.max(1, Number(params.get("dias")) || 3)));
   const [intereses, setIntereses] = useState<Interes[]>(["cultura", "gastronomia"]);
   const [ritmo, setRitmo] = useState<Ritmo>("normal");
-  const [fechaInicio, setFechaInicio] = useState(toISODate(new Date()));
+  const [fechaInicio, setFechaInicio] = useState(() => {
+    const salida = params.get("salida");
+    return salida && /^\d{4}-\d{2}-\d{2}$/.test(salida) ? salida : toISODate(new Date());
+  });
   const [presupuesto, setPresupuesto] = useState("");
   const [transporte, setTransporte] = useState<Transporte>("pie");
 
@@ -324,6 +333,15 @@ export function GeneratePage() {
     }
   }
 
+  // Llegando con todo puesto, se busca nada más entrar (una sola vez).
+  const arrancada = useRef(false);
+  useEffect(() => {
+    if (!desdeNuevo || arrancada.current || destino.trim().length < 3) return;
+    arrancada.current = true;
+    void generar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function cancelar() {
     busqueda.current++;
     setGenerando(false);
@@ -334,12 +352,16 @@ export function GeneratePage() {
     // La fecha importa de verdad: con ella el itinerario ya sabe avisar de
     // lo que estará cerrado y de qué tiempo hará cada día.
     const importe = Number(presupuesto.replace(",", "."));
-    const nombre = modo === "entre" ? `${origen.trim()} → ${destino.trim()}` : destino.trim();
+    const nombre = nombrePedido || (modo === "entre" ? `${origen.trim()} → ${destino.trim()}` : destino.trim());
     createTrip({
       name: nombre,
       startDate: fechaInicio || toISODate(new Date()),
       dayCount: dias,
       budgetEUR: Number.isFinite(importe) && importe > 0 ? importe : 0,
+      // Un destino es la ciudad de todos los días: así hotel y vuelo buscan
+      // ahí, y no en el primer museo de la lista.
+      destino: modo === "destino" ? destino.trim() : undefined,
+      viajeros,
     });
 
     const diasDelViaje = useTripStore.getState().trip.days;
@@ -355,13 +377,11 @@ export function GeneratePage() {
       });
     }
 
-    pushToast(`Viaje "${nombre}" creado. Edítalo a tu gusto.`, "success");
+    pushToast(`Viaje "${nombre}" creado. Ahora, el hotel y lo demás.`, "success");
+    // A la portada del viaje, que enseña qué falta (hotel, vuelo, gastos) en
+    // orden. Antes saltaba encima la ventana de hoteles sin haber visto aún
+    // el viaje, y con la ciudad mal puesta.
     navigate("/viaje");
-    // Antes no se preguntaba por el hotel y la lista salía vacía: se ofrece
-    // ya, con los hoteles del primer sitio. "Cerrar" deja hacerlo más tarde.
-    if (useTripStore.getState().trip.days.length > 1) {
-      useUIStore.getState().openModal({ type: "anadir-hotel", titulo: "¿Dónde dormís la primera noche?" });
-    }
   }
 
   const porDia = new Map<number, SugerenciaParada[]>();
@@ -378,7 +398,7 @@ export function GeneratePage() {
       ida={fechaInicio}
       vuelta={modo === "entre" || dias <= 1 ? undefined : ultimoDia}
       salidaHotel={dias <= 1 ? shiftISODate(fechaInicio, 1) : ultimoDia}
-      adultos={2}
+      adultos={viajeros > 1 ? viajeros : 2}
     />
   );
   const nombreDestino = modo === "entre" && origen.trim() ? `${origen.trim()} → ${destino.trim()}` : destino.trim();

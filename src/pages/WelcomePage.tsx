@@ -6,8 +6,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { StatCard } from "../components/StatCard";
 import { TarjetaReservas } from "../components/TarjetaReservas";
 import { destinoDelViaje } from "../features/itinerary/alojamiento";
-import { TiraDeNoches } from "../features/itinerary/TarjetasHotel";
-import { shiftISODate } from "../utils/dates";
+import { PreparaTuViaje } from "../features/viaje/PreparaTuViaje";
+import { shiftISODate, toISODate } from "../utils/dates";
 import { useTripStats } from "../hooks/useTripStats";
 import { useTripStore } from "../stores/useTripStore";
 import { useUIStore } from "../stores/useUIStore";
@@ -20,6 +20,7 @@ export function WelcomePage() {
   const stopsById = useTripStore((s) => s.stopsById);
   const openModal = useUIStore((s) => s.openModal);
 
+  const hoy = toISODate(new Date());
   const vehiculo = [trip.vehicle.model, trip.vehicle.engine].filter(Boolean).join(" ").trim();
 
   /** Foto de portada: la parada con mejor valor fotográfico que tenga imagen. */
@@ -75,7 +76,7 @@ export function WelcomePage() {
           <h1 className="aparece-arriba mt-1 text-3xl font-extrabold tracking-tight lg:text-5xl">{trip.name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
             <span className="flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 backdrop-blur-sm">
-              <Users size={13} aria-hidden="true" /> {trip.travelers.length} viajeros
+              <Users size={13} aria-hidden="true" /> {trip.travelers.length} {trip.travelers.length === 1 ? "viajero" : "viajeros"}
             </span>
             {/* Un viaje recién creado no trae coche: sin esto salía una
                 etiqueta con el icono y ningún texto. */}
@@ -92,21 +93,25 @@ export function WelcomePage() {
           radio. Con pt-6 el botón caía dentro de esa curva y pisaba la foto:
           hace falta separarlo más que el propio radio para que quede limpio. */}
       <div className="safe-x cascada -mt-7 rounded-t-[28px] bg-(--color-bg) pt-10 pb-6 lg:mt-0 lg:rounded-none lg:pt-8">
-        {/* Acción principal arriba del todo, como el botón de indicaciones de Google. */}
-        <button
-          className="boton-brillo w-full rounded-(--radius-control) bg-(--color-navigation) py-3.5 text-center text-base font-bold text-white shadow-(--shadow-card) transition-transform active:scale-[0.98] lg:mx-auto lg:block lg:max-w-md"
-          onClick={() => navigate("/mapa")}
-        >
-          {trip.currentStopId ? "Continuar el roadtrip" : "Comenzar roadtrip"}
-        </button>
+        {/* Con sitios en el viaje, la acción principal: ir al mapa. Sin
+            ninguno no había nada que "comenzar" y el botón llevaba a un mapa
+            vacío; entonces manda la lista de lo que falta. */}
+        {stats.totalStops > 0 && (
+          <button
+            className="boton-brillo w-full rounded-(--radius-control) bg-(--color-navigation) py-3.5 text-center text-base font-bold text-white shadow-(--shadow-card) transition-transform active:scale-[0.98] lg:mx-auto lg:block lg:max-w-3xl"
+            onClick={() => navigate("/mapa")}
+          >
+            {trip.currentStopId ? "Continuar el viaje" : trip.startDate > hoy ? "Ver la ruta en el mapa" : "Empezar el viaje"}
+          </button>
+        )}
 
-        {/* Las noches del viaje, cada una con su hotel o un "+" para añadirlo. */}
-        <TiraDeNoches className="mt-5 lg:mx-auto lg:max-w-4xl" />
+        {/* Lo que falta, en orden: sitios, hotel y gastos. */}
+        <PreparaTuViaje className={`${stats.totalStops > 0 ? "mt-6" : ""} lg:mx-auto lg:max-w-3xl`} />
 
         {/* Vuelo y hotel a la vista: escondido en "Más" no lo encontraba nadie. */}
         {trip.days.length > 0 && (
           <TarjetaReservas
-            className="mt-4 lg:mx-auto lg:max-w-2xl"
+            className="mt-4 lg:mx-auto lg:max-w-3xl"
             destino={destinoDelViaje(trip.days, stopsById, trip.name)}
             ida={trip.startDate}
             vuelta={trip.endDate !== trip.startDate ? trip.endDate : undefined}
@@ -118,7 +123,7 @@ export function WelcomePage() {
 
         {/* Progreso del viaje, para que la portada diga algo aunque ya hayas empezado. */}
         {stats.visitedStops > 0 && (
-          <div className="mt-4 rounded-(--radius-card) border bg-(--color-surface) p-3.5 shadow-(--shadow-card)" style={{ borderColor: "var(--color-border)" }}>
+          <div className="mt-4 rounded-(--radius-card) border bg-(--color-surface) p-3.5 shadow-(--shadow-card) lg:mx-auto lg:max-w-3xl" style={{ borderColor: "var(--color-border)" }}>
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium">Tu progreso</span>
               <span className="text-(--color-text-muted)">{stats.progressPercentage}%</span>
@@ -132,7 +137,7 @@ export function WelcomePage() {
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-3 gap-2.5 lg:grid-cols-6 lg:gap-4">
+        <div className="mt-6 grid grid-cols-3 gap-2.5 lg:mx-auto lg:max-w-3xl lg:gap-3">
           {/* Cada tarjeta lleva a la pantalla de la que sale el dato. */}
           <StatCard icon={MapPinned} label="Días" value={String(stats.totalDays)} to="/itinerario" />
           <StatCard icon={Gauge} label="Km estimados" value={`${stats.estimatedKm}`} to="/mapa" />
@@ -148,7 +153,7 @@ export function WelcomePage() {
           <StatCard icon={Settings} label="Preparado" value={`${stats.checklistPercentage}%`} to="/mas/checklist" />
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:mx-auto lg:max-w-3xl lg:grid-cols-4 lg:gap-3">
           <ActionButton icon={Pencil} label="Editar itinerario" onClick={() => navigate("/itinerario")} />
           <ActionButton icon={Download} label="Descargar offline" onClick={() => navigate("/mas/offline")} />
           <ActionButton icon={Share2} label="Compartir" onClick={() => navigate("/mas/compartir")} />

@@ -34,7 +34,9 @@ export function AnadirHotelModal({ dayId, titulo = "Añadir hotel" }: { dayId?: 
 
   const [nocheId, setNocheId] = useState(inicial?.dayId ?? "");
   const [dondeBuscar, setDondeBuscar] = useState<"dia" | "aqui" | "ciudad">("dia");
-  const [textoCiudad, setTextoCiudad] = useState(nombreViaje);
+  // La ciudad del día si está apuntada (los viajes nuevos la traen del
+  // destino); si no, el nombre del viaje, que a veces lo es.
+  const [textoCiudad, setTextoCiudad] = useState(() => days.find((d) => d.id === inicial?.dayId)?.city ?? nombreViaje);
   const [ciudadBuscada, setCiudadBuscada] = useState<{ nombre: string; centro: Coordinates | null } | null>(null);
   const [ubicando, setUbicando] = useState(false);
   const [localizando, setLocalizando] = useState(false);
@@ -107,6 +109,8 @@ export function AnadirHotelModal({ dayId, titulo = "Añadir hotel" }: { dayId?: 
                 setNocheId(e.target.value);
                 setDondeBuscar("dia");
                 setCiudadBuscada(null);
+                const ciudadDelDia = days.find((d) => d.id === e.target.value)?.city;
+                if (ciudadDelDia) setTextoCiudad(ciudadDelDia);
               }}
               className="mt-1 w-full rounded-xl border bg-(--color-surface) px-3 py-2.5 text-sm font-semibold text-(--color-text)"
               style={{ borderColor: "var(--color-border)" }}

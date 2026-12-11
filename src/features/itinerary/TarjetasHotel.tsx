@@ -37,7 +37,7 @@ export function TarjetaDormirHoy({ dayId, numeroDia }: { dayId: string; numeroDi
  * Las noches del viaje de un vistazo, en la portada: cada una con su hotel o
  * con un "+" para añadirlo. Se ve qué falta sin entrar en ningún menú.
  */
-export function TiraDeNoches({ className = "" }: { className?: string }) {
+export function TiraDeNoches({ className = "", sinCabecera = false }: { className?: string; sinCabecera?: boolean }) {
   const days = useTripStore((s) => s.trip.days);
   const stopsById = useTripStore((s) => s.stopsById);
   const openModal = useUIStore((s) => s.openModal);
@@ -50,6 +50,7 @@ export function TiraDeNoches({ className = "" }: { className?: string }) {
 
   return (
     <section aria-label="Hoteles del viaje" className={className}>
+      {!sinCabecera && (
       <div className="mb-2 flex items-end justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-(--color-text)">Dónde dormís</h2>
@@ -64,6 +65,7 @@ export function TiraDeNoches({ className = "" }: { className?: string }) {
           <Plus size={15} aria-hidden="true" /> Añadir hotel
         </button>
       </div>
+      )}
       <ul className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-2">
         {noches.map((n, i) => {
           const dia = days.find((d) => d.id === n.dayId)!;

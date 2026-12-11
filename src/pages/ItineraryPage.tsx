@@ -1,6 +1,6 @@
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { BedDouble, Clock, MapPinned, Plus, RotateCcw } from "lucide-react";
+import { BedDouble, Clock, MapPinned, Plus, RotateCcw, Search } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { TarjetaHoy } from "../features/itinerary/TarjetaHoy";
@@ -47,6 +47,9 @@ export function ItineraryPage() {
    * primero.
    */
   const [diaElegido, setActiveDayId] = useState(() => {
+    // "Prepara tu viaje" enlaza con ?dia= al primer día sin sitios.
+    const pedido = params.get("dia");
+    if (pedido && days.some((d) => d.id === pedido)) return pedido;
     const hoy = toISODate(new Date());
     return (days.find((d) => d.date === hoy) ?? days[0]).id;
   });
@@ -66,6 +69,7 @@ export function ItineraryPage() {
   const stopsDelViaje = useTripStore((s) => s.stopsById);
   const faltaHotelHoy = nochesSinAlojamiento(nochesPorDia(days, stopsDelViaje)).some((n) => n.dayId === activeDayId);
   const addDay = useTripStore((s) => s.addDay);
+  const hayBiblioteca = useTripStore((s) => s.places.length > 0);
   const pushToast = useUIStore((s) => s.pushToast);
 
   // Las tarjetas del Resumen ("4 estadios") enlazan aquí con ?categoria=, y
@@ -221,7 +225,7 @@ export function ItineraryPage() {
             <AvisoCierres stops={stops} fecha={activeDay.date} />
           </div>
           {/* Sin hotel esa noche: arriba y bien grande, no al final de la lista. */}
-          {faltaHotelHoy && <TarjetaDormirHoy dayId={activeDayId} numeroDia={activeDay.index + 1} />}
+          {faltaHotelHoy && stops.length > 0 && <TarjetaDormirHoy dayId={activeDayId} numeroDia={activeDay.index + 1} />}
         </div>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -243,23 +247,57 @@ export function ItineraryPage() {
           </SortableContext>
         </DndContext>
 
-        {/* Dos vías de alta: elegir de la biblioteca de lugares opcionales,
-            o buscar/crear un lugar nuevo desde cero. */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => openModal({ type: "place-library", dayId: activeDayId })}
-            className="flex items-center justify-center gap-1.5 rounded-(--radius-card) bg-(--color-navigation) py-3 text-sm font-medium text-white shadow-(--shadow-card)"
-          >
-            <MapPinned size={16} aria-hidden="true" /> De la biblioteca
-          </button>
-          <button
-            onClick={() => openModal({ type: "stop-editor", stopId: null, dayId: activeDayId })}
-            className="flex items-center justify-center gap-1.5 rounded-(--radius-card) border border-dashed py-3 text-sm font-medium text-(--color-link)"
-            style={{ borderColor: "var(--color-navigation)" }}
-          >
-            <Plus size={16} aria-hidden="true" /> Buscar lugar
-          </button>
-        </div>
+        {stops.length === 0 ? (
+          /* Un día vacío dice qué hacer, en vez de enseñar dos botones sueltos
+             debajo de la tarjeta del hotel: primero qué ver, luego dónde dormir. */
+          <div className="aparece-arriba rounded-(--radius-card) border-2 border-dashed bg-(--color-surface) p-5 text-center" style={{ borderColor: "var(--color-border)" }}>
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-(--color-brand-soft) text-(--color-link)">
+              <MapPinned size={22} aria-hidden="true" />
+            </span>
+            <p className="mt-3 text-base font-bold text-(--color-text)">¿Qué vais a ver el día {activeDay.index + 1}?</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-(--color-text-muted)">
+              Busca un museo, un pueblo, un restaurante… Se añade a este día y luego lo reordenas arrastrando.
+            </p>
+            <div className="mx-auto mt-4 flex max-w-sm flex-col gap-2">
+              <button
+                onClick={() => openModal({ type: "stop-editor", stopId: null, dayId: activeDayId })}
+                className="boton-brillo flex items-center justify-center gap-1.5 rounded-(--radius-control) bg-(--color-navigation) py-3 text-sm font-bold text-white shadow-(--shadow-card)"
+              >
+                <Search size={16} aria-hidden="true" /> Buscar un sitio
+              </button>
+              {hayBiblioteca && (
+                <button
+                  onClick={() => openModal({ type: "place-library", dayId: activeDayId })}
+                  className="flex items-center justify-center gap-1.5 rounded-(--radius-control) border py-3 text-sm font-semibold text-(--color-link)"
+                  style={{ borderColor: "var(--color-border)" }}
+                >
+                  <MapPinned size={16} aria-hidden="true" /> De tus lugares guardados
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* Dos vías de alta: buscar un lugar nuevo o elegir de la biblioteca. */
+          <div className={`grid gap-2 ${hayBiblioteca ? "grid-cols-2" : "grid-cols-1"}`}>
+            <button
+              onClick={() => openModal({ type: "stop-editor", stopId: null, dayId: activeDayId })}
+              className="flex items-center justify-center gap-1.5 rounded-(--radius-card) bg-(--color-navigation) py-3 text-sm font-semibold text-white shadow-(--shadow-card)"
+            >
+              <Plus size={16} aria-hidden="true" /> Añadir un sitio
+            </button>
+            {hayBiblioteca && (
+              <button
+                onClick={() => openModal({ type: "place-library", dayId: activeDayId })}
+                className="flex items-center justify-center gap-1.5 rounded-(--radius-card) border border-dashed py-3 text-sm font-medium text-(--color-link)"
+                style={{ borderColor: "var(--color-navigation)" }}
+              >
+                <MapPinned size={16} aria-hidden="true" /> De la biblioteca
+              </button>
+            )}
+          </div>
+        )}
+
+        {faltaHotelHoy && stops.length === 0 && <TarjetaDormirHoy dayId={activeDayId} numeroDia={activeDay.index + 1} />}
 
       </div>
     </div>

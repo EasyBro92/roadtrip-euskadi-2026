@@ -19,7 +19,7 @@ test("2. comienza el viaje y llega al mapa con OpenStreetMap", async ({ page }) 
   // la portada de un viaje vive en /viaje. Y el botón dice "Continuar" si ya
   // hay una parada en curso.
   await page.goto("/viaje");
-  await page.getByRole("button", { name: /Comenzar roadtrip|Continuar el roadtrip/ }).click();
+  await page.getByRole("button", { name: /Empezar el viaje|Continuar el viaje|Ver la ruta en el mapa/ }).click();
   await expect(page).toHaveURL(/\/mapa/);
   await expect(page.locator(".leaflet-container")).toBeVisible();
 });
@@ -128,4 +128,16 @@ test("15. completa una visita marcando una parada como visitada", async ({ page 
   await page.getByRole("button", { name: "Visitar" }).click();
   await page.getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByRole("button", { name: "Visitada" })).toBeVisible();
+});
+
+test("16. crea un viaje con destino y la portada dice qué falta", async ({ page }) => {
+  await page.goto("/viajes");
+  await page.getByPlaceholder("¿A dónde quieres ir?").fill("Santander");
+  await page.getByRole("button", { name: /Empezar/ }).click();
+  await expect(page.getByRole("heading", { name: "Planea tu viaje" })).toBeVisible();
+  await page.getByRole("button", { name: /Lo monto yo/ }).click();
+  await expect(page.getByRole("heading", { name: "Prepara tu viaje" })).toBeVisible();
+  await expect(page.getByText("Ningún día tiene sitios todavía")).toBeVisible();
+  await page.getByRole("button", { name: /Qué ver cada día/ }).click();
+  await expect(page.getByText("¿Qué vais a ver el día 1?")).toBeVisible();
 });
