@@ -16,8 +16,11 @@ export interface RouteTemplateStop {
  * se copia a un viaje nuevo, o de la que se cogen paradas sueltas. La ruta
  * original nunca se modifica.
  */
-/** Qué clase de ruta es: un viaje por carretera, una escapada de un día o una ciudad a pie. */
-export type RouteTipo = "roadtrip" | "escapada" | "ciudad";
+/**
+ * Qué clase de ruta es: un viaje por carretera, una escapada de un día, una
+ * ciudad a pie, o una ruta hecha en tren, andando de pueblo en pueblo o en barco.
+ */
+export type RouteTipo = "roadtrip" | "escapada" | "ciudad" | "tren" | "a-pie" | "barco";
 
 /** Temas para filtrar en Explorar. */
 export type RouteTag = "costa" | "montaña" | "pueblos" | "naturaleza" | "cultura" | "gastronomia" | "vino" | "castillos";

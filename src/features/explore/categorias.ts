@@ -1,4 +1,4 @@
-import { Building2, Car, Castle, Home, Landmark, Mountain, Sun, Trees, Umbrella, UtensilsCrossed, Wine, type LucideIcon } from "lucide-react";
+import { Building2, Car, Castle, Footprints, Home, Landmark, Mountain, Ship, Sun, TrainFront, Trees, Umbrella, UtensilsCrossed, Wine, type LucideIcon } from "lucide-react";
 import type { RouteTag, RouteTemplate, RouteTipo } from "../../types";
 
 /**
@@ -18,9 +18,12 @@ export interface Categoria<T extends string> {
 }
 
 export const TIPOS_DE_VIAJE: Categoria<RouteTipo>[] = [
-  { id: "roadtrip", etiqueta: "Road trips", frase: "Varios días en coche, etapa a etapa", icono: Car, fondo: "linear-gradient(135deg,#1f6fd8,#0c3866)" },
-  { id: "escapada", etiqueta: "Escapadas", frase: "Un día fuera y vuelta a casa", icono: Sun, fondo: "linear-gradient(135deg,#ff9f1a,#e0457b)" },
-  { id: "ciudad", etiqueta: "Ciudades", frase: "Lo mejor de una ciudad a pie", icono: Building2, fondo: "linear-gradient(135deg,#7c3aed,#3730a3)" },
+  { id: "roadtrip", etiqueta: "Road trips", frase: "Varios días en coche", icono: Car, fondo: "linear-gradient(135deg,#1f6fd8,#0c3866)" },
+  { id: "escapada", etiqueta: "Escapadas", frase: "Un día y vuelta a casa", icono: Sun, fondo: "linear-gradient(135deg,#ff9f1a,#e0457b)" },
+  { id: "ciudad", etiqueta: "Ciudades", frase: "Lo mejor de la ciudad", icono: Building2, fondo: "linear-gradient(135deg,#7c3aed,#3730a3)" },
+  { id: "tren", etiqueta: "En tren", frase: "Sin conducir", icono: TrainFront, fondo: "linear-gradient(135deg,#ef4444,#991b1b)" },
+  { id: "a-pie", etiqueta: "A pie", frase: "Caminos de varios días", icono: Footprints, fondo: "linear-gradient(135deg,#16a34a,#14532d)" },
+  { id: "barco", etiqueta: "En barco", frase: "Islas, ríos y fiordos", icono: Ship, fondo: "linear-gradient(135deg,#06b6d4,#0e5a8a)" },
 ];
 
 export const TEMAS: Categoria<RouteTag>[] = [

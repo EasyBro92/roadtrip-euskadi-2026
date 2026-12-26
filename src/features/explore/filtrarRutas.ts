@@ -30,6 +30,9 @@ export const ETIQUETA_TIPO: Record<RouteTipo, string> = {
   roadtrip: "Road trip",
   escapada: "Escapada de 1 día",
   ciudad: "Ciudad",
+  tren: "En tren",
+  "a-pie": "A pie",
+  barco: "En barco",
 };
 
 /** Sin tildes ni mayúsculas: "cadaques" tiene que encontrar "Cadaqués". */
