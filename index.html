@@ -15,6 +15,15 @@
     -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0c3866" />
+    <!--
+      Las fotos de los sitios vienen de Wikimedia y su búsqueda, de Wikipedia.
+      Abrir la conexión con ellos mientras arranca la app ahorra en el móvil
+      el medio segundo largo (DNS + cifrado) que tardaba la primera foto.
+      "crossorigin" porque el service worker las pide con CORS.
+    -->
+    <link rel="preconnect" href="https://upload.wikimedia.org" crossorigin />
+    <link rel="preconnect" href="https://thumb.wikimedia.org" />
+    <link rel="preconnect" href="https://es.wikipedia.org" crossorigin />
     <meta name="description" content="Easy Travel: planificador de viajes por carretera con mapa, itinerario, diario, copiloto y gestor de gastos. Funciona sin conexión." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

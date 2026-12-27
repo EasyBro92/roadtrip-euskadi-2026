@@ -12,6 +12,7 @@ import { useTripStats } from "../hooks/useTripStats";
 import { useTripStore } from "../stores/useTripStore";
 import { useUIStore } from "../stores/useUIStore";
 import { formatDateLong, formatEUR } from "../utils/format";
+import { fotoDeAncho } from "../utils/fotoTamano";
 
 export function WelcomePage() {
   const navigate = useNavigate();
@@ -28,7 +29,8 @@ export function WelcomePage() {
     const best = Object.values(stopsById)
       .filter((s) => s.heroImage && s.enabled)
       .sort((a, b) => b.photographyRating - a.photographyRating)[0];
-    return best?.heroImage;
+    // A la medida de la portada, no el original de varios megas.
+    return fotoDeAncho(best?.heroImage, 640);
   }, [stopsById]);
 
   // El salto directo al mapa lo decide ahora la raíz de la app (EntryRedirect).

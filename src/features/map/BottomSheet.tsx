@@ -133,7 +133,7 @@ export function BottomSheet({ dayId }: { dayId: string }) {
          */}
         {sheetState !== "minimized" && stop.heroImage ? (
           <div className="relative shrink-0">
-            <CategoryThumb category={stop.category} heroImage={stop.heroImage} lugar={{ nombre: stop.name, coordinates: stop.coordinates }} className="h-44 w-full" iconSize={48} />
+            <CategoryThumb category={stop.category} heroImage={stop.heroImage} lugar={{ nombre: stop.name, coordinates: stop.coordinates }} className="h-44 w-full" iconSize={48} ancho={480} />
 
             {stop.visited && (
               <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-(--color-completed) px-2.5 py-1 text-xs font-medium text-white">

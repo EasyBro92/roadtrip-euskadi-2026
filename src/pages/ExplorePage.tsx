@@ -24,7 +24,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Vacio } from "../components/Vacio";
 import { TarjetaCategoria } from "../features/explore/TarjetaCategoria";
 import { TEMAS, TIPOS_DE_VIAJE, contarTema, contarTipo, tipoDe } from "../features/explore/categorias";
-import { TarjetaIdea } from "../features/inicio/TarjetaIdea";
+import { CarruselIdeas, TarjetaIdea } from "../features/inicio/TarjetaIdea";
 import {
   ETIQUETA_TEMA,
   ETIQUETA_TIPO,
@@ -63,6 +63,7 @@ const PORTADA_TIPO: Record<RouteTipo, string> = {
 import { toISODate } from "../utils/dates";
 import { useEnPantalla } from "../hooks/useEnPantalla";
 import { useFotoAutomatica } from "../hooks/useFotoAutomatica";
+import { useFotoRemota } from "../hooks/useFotoRemota";
 import type { StopCategory } from "../types";
 
 /** Las categorías que dan una buena portada, por delante de una ciudad o un museo. */
@@ -122,7 +123,7 @@ function FichaRuta({ ruta, distanciaKm }: { ruta: RouteTemplate; distanciaKm: nu
    */
   const [refTarjeta, enPantalla] = useEnPantalla<HTMLLIElement>();
   const paradaPortada = ruta.stops.find((s) => PARA_PORTADA.includes(s.category)) ?? ruta.stops[0];
-  const foto = useFotoAutomatica(
+  const urlFoto = useFotoAutomatica(
     paradaPortada
       ? ruta.tipo === "ciudad"
         ? { nombre: ruta.name.replace(/ en \d+ días?$/, ""), coordinates: paradaPortada.coordinates }
@@ -130,7 +131,7 @@ function FichaRuta({ ruta, distanciaKm }: { ruta: RouteTemplate; distanciaKm: nu
       : undefined,
     enPantalla,
   );
-  const [fotoRota, setFotoRota] = useState(false);
+  const { src: fotoSrc, ref: refFoto, cargada: fotoCargada, onError: alFallarFoto, onLoad: alCargarFoto } = useFotoRemota(urlFoto, 400);
 
   const km = kmDeRuta(ruta);
   const tipo = ruta.tipo ?? "roadtrip";
@@ -148,11 +149,21 @@ function FichaRuta({ ruta, distanciaKm }: { ruta: RouteTemplate; distanciaKm: nu
       <button onClick={() => setAbierta((v) => !v)} className="w-full text-left" aria-expanded={abierta}>
         {/* Portada de color con el tema de la ruta: las tarjetas eran solo
             texto y todas parecían la misma. */}
-        <div className={`relative flex items-end justify-between overflow-hidden p-3.5 ${foto && !fotoRota ? "h-36" : "h-24"}`} style={{ background: PORTADA_TIPO[tipo] }}>
+        <div className={`relative flex items-end justify-between overflow-hidden p-3.5 ${fotoSrc ? "h-36" : "h-24"}`} style={{ background: PORTADA_TIPO[tipo] }}>
           <IconoPortada size={64} strokeWidth={1.25} className="absolute -right-2 -top-2 text-white/20" aria-hidden="true" />
-          {foto && !fotoRota && (
+          {fotoSrc && (
             <>
-              <img src={foto} alt="" loading="lazy" decoding="async" onError={() => setFotoRota(true)} className="absolute inset-0 h-full w-full object-cover" />
+              <img
+                ref={refFoto}
+                src={fotoSrc}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                data-cargada={fotoCargada || undefined}
+                onError={alFallarFoto}
+                onLoad={alCargarFoto}
+                className="foto-aparece absolute inset-0 h-full w-full object-cover"
+              />
               {/* Un velo abajo para que las dos etiquetas se lean sobre cualquier foto. */}
               <span className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" aria-hidden="true" />
             </>
@@ -482,11 +493,11 @@ export function ExplorePage() {
                   accion={{ etiqueta: `Ver las ${g.lista.length}`, alPulsar: () => (g.clave === "tipo" ? cambiar("tipo", g.cat.id as RouteTipo) : cambiar("tema", g.cat.id as RouteTag)) }}
                   revela
                 >
-                  <div className="scrollbar-none -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:px-0 lg:py-1">
+                  <CarruselIdeas>
                     {g.lista.slice(0, 10).map((r) => (
                       <TarjetaIdea key={r.id} ruta={r} alAbrir={() => cambiar("texto", r.name)} />
                     ))}
-                  </div>
+                  </CarruselIdeas>
                 </Seccion>
               ))}
           </>

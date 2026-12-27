@@ -1,5 +1,6 @@
 import { CalendarDays, MapPin, Wallet } from "lucide-react";
 import { useTinteDePortada } from "../../hooks/useTinteDePortada";
+import { fotoDeAncho } from "../../utils/fotoTamano";
 import type { Tinte } from "../../services/color/tinteDominante";
 import type { TripSummary } from "../../stores/useTripStore";
 import { formatEUR } from "../../utils/format";
@@ -52,7 +53,10 @@ export function TarjetaViaje({
   alAbrir: () => void;
   alto?: string;
 }) {
-  const tinte = useTinteDePortada(viaje.heroImage);
+  // A la medida de la tarjeta: la portada solía ser la foto original, de
+  // varios megas, para un recuadro de media pantalla.
+  const portada = fotoDeAncho(viaje.heroImage, 480);
+  const tinte = useTinteDePortada(portada);
 
   return (
     <button
@@ -70,7 +74,7 @@ export function TarjetaViaje({
        */}
       <div
         className="foto-zoom absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: viaje.heroImage ? `url("${viaje.heroImage}"), ${SIN_FOTO}` : SIN_FOTO }}
+        style={{ backgroundImage: portada ? `url("${portada}"), ${SIN_FOTO}` : SIN_FOTO }}
         aria-hidden="true"
       />
       {/* El tinte entra con una transición: la foto se ve al momento y el

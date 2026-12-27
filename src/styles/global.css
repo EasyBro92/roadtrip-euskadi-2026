@@ -330,6 +330,19 @@ a,
   transition: transform 0.5s ease-out;
 }
 
+/*
+ * Las fotos de fuera aparecen con un fundido cuando han llegado enteras, en
+ * vez de pintarse a trozos de arriba abajo sobre el icono. Hasta entonces se
+ * ve lo de debajo (el degradado de la categoría o de la tarjeta).
+ */
+.foto-aparece {
+  opacity: 0;
+  transition: opacity 0.3s ease-out, transform 0.5s ease-out;
+}
+.foto-aparece[data-cargada] {
+  opacity: 1;
+}
+
 /* Una pantalla nueva entra subiendo un poco y apareciendo, en vez de saltar. */
 @keyframes pantalla-entra {
   from {

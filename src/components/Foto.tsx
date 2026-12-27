@@ -1,4 +1,5 @@
-import { useState, type ImgHTMLAttributes } from "react";
+import type { ImgHTMLAttributes } from "react";
+import { useFotoRemota } from "../hooks/useFotoRemota";
 
 /**
  * Una imagen que, si no carga, deja un fondo liso en lugar del icono de
@@ -8,11 +9,33 @@ import { useState, type ImgHTMLAttributes } from "react";
  * su servidor falla, el navegador pintaba un recuadro roto con el borde gris,
  * justo en las portadas que más se ven (Diario, Más, Álbum).
  */
-export function Foto({ src, className = "", alt = "", ...resto }: ImgHTMLAttributes<HTMLImageElement>) {
-  const [fallida, setFallida] = useState<string | undefined>(undefined);
+export function Foto({
+  src: url,
+  className = "",
+  alt = "",
+  ancho = 500,
+  ...resto
+}: ImgHTMLAttributes<HTMLImageElement> & {
+  /** Ancho al que se ve, en píxeles CSS: se pide la foto a ese tamaño. */
+  ancho?: number;
+}) {
+  const { src, onError, onLoad, ref, cargada } = useFotoRemota(url, ancho);
+  const fondo = `bg-gradient-to-br from-slate-500 to-slate-700 ${className}`;
 
-  if (!src || fallida === src) {
-    return <div role={alt ? "img" : undefined} aria-label={alt || undefined} className={`bg-gradient-to-br from-slate-500 to-slate-700 ${className}`} />;
+  if (!src) {
+    return <div role={alt ? "img" : undefined} aria-label={alt || undefined} className={fondo} />;
   }
-  return <img src={src} alt={alt} className={className} onError={() => setFallida(src)} {...resto} />;
+  return (
+    <img
+      ref={ref}
+      src={src}
+      alt={alt}
+      decoding="async"
+      className={`foto-aparece ${fondo}`}
+      data-cargada={cargada || undefined}
+      onError={onError}
+      onLoad={onLoad}
+      {...resto}
+    />
+  );
 }

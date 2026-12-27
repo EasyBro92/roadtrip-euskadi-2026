@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import type { Coordinates, StopCategory } from "../types";
 import { useFotoAutomatica } from "../hooks/useFotoAutomatica";
-import { useState } from "react";
+import { useFotoRemota } from "../hooks/useFotoRemota";
 import { categoryGradient } from "../utils/categoryGradient";
 
 /**
@@ -59,6 +59,8 @@ interface CategoryThumbProps {
   /** Tamaño y forma, en clases: "h-12 w-12 rounded-xl". */
   className?: string;
   iconSize?: number;
+  /** Ancho al que se ve, en píxeles CSS: se pide la foto a ese tamaño. */
+  ancho?: number;
 }
 
 /**
@@ -67,7 +69,7 @@ interface CategoryThumbProps {
  *
  * Con foto no se dibuja el icono: taparía justo lo que se quiere ver.
  */
-export function CategoryThumb({ category, heroImage: propia, lugar, className = "h-12 w-12 rounded-xl", iconSize = 22 }: CategoryThumbProps) {
+export function CategoryThumb({ category, heroImage: propia, lugar, className = "h-12 w-12 rounded-xl", iconSize = 22, ancho = 80 }: CategoryThumbProps) {
   const Icon = ICONOS[category] ?? MapPin;
   // La que trae la parada manda siempre; la automática sólo rellena el hueco.
   const automatica = useFotoAutomatica(!propia && lugar ? { ...lugar, category } : undefined);
@@ -75,8 +77,7 @@ export function CategoryThumb({ category, heroImage: propia, lugar, className = 
   // La foto va encima del icono como <img> y no como fondo CSS: si no carga
   // (sin cobertura, Wikimedia caído) se quita y vuelve a verse el icono. Con
   // fondo CSS quedaba un cuadrado de color liso que no decía nada.
-  const [fallida, setFallida] = useState<string | undefined>(undefined);
-  const conFoto = Boolean(heroImage) && fallida !== heroImage;
+  const foto = useFotoRemota(heroImage, ancho);
 
   return (
     <div
@@ -89,13 +90,17 @@ export function CategoryThumb({ category, heroImage: propia, lugar, className = 
        * puro pesa más que el nombre de la parada, que es lo que se lee.
        */}
       <Icon size={iconSize} className="text-white/85" strokeWidth={1.75} />
-      {conFoto && (
+      {foto.src && (
         <img
-          src={heroImage}
+          ref={foto.ref}
+          src={foto.src}
           alt=""
           loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover"
-          onError={() => setFallida(heroImage)}
+          decoding="async"
+          data-cargada={foto.cargada || undefined}
+          className="foto-aparece absolute inset-0 h-full w-full object-cover"
+          onError={foto.onError}
+          onLoad={foto.onLoad}
         />
       )}
     </div>

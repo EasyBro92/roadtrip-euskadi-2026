@@ -85,33 +85,80 @@ export function esFotoDeVerdad(url: string): boolean {
 }
 
 interface PaginaWiki {
+  title?: string;
   missing?: boolean;
   thumbnail?: { source?: string };
   coordinates?: { lat: number; lon: number }[];
 }
 
-async function preguntar(wiki: string, lugar: LugarConFoto, signal?: AbortSignal): Promise<string | null> {
-  const url =
-    `https://${wiki}.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(lugar.nombre.trim())}` +
-    "&redirects=1&prop=pageimages%7Ccoordinates&piprop=thumbnail&pithumbsize=640&format=json&formatversion=2&origin=*";
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`Wikipedia respondió ${res.status}`);
-
-  const datos = (await res.json()) as { query?: { pages?: PaginaWiki[] } };
-  for (const pagina of datos.query?.pages ?? []) {
-    const foto = pagina.thumbnail?.source;
-    const donde = pagina.coordinates?.[0];
-    if (pagina.missing || !foto || !donde) continue;
-    if (!esFotoDeVerdad(foto)) continue;
-
-    const metros = haversineDistanceMeters(lugar.coordinates, { latitude: donde.lat, longitude: donde.lon });
-    if (metros <= RADIO_MAXIMO_M) return foto;
-  }
-  return null;
+interface RespuestaWiki {
+  query?: {
+    normalized?: { from: string; to: string }[];
+    redirects?: { from: string; to: string }[];
+    pages?: PaginaWiki[];
+  };
 }
 
-/** Como mucho dos preguntas a la vez: una pantalla puede pedir veinte de golpe. */
+function fotoDeLaPagina(pagina: PaginaWiki | undefined, lugar: LugarConFoto): string | null {
+  const foto = pagina?.thumbnail?.source;
+  const donde = pagina?.coordinates?.[0];
+  if (!pagina || pagina.missing || !foto || !donde) return null;
+  if (!esFotoDeVerdad(foto)) return null;
+  const metros = haversineDistanceMeters(lugar.coordinates, { latitude: donde.lat, longitude: donde.lon });
+  return metros <= RADIO_MAXIMO_M ? foto : null;
+}
+
+/** El título tal y como se le pregunta a Wikipedia ("|" separa títulos en la API). */
+function tituloDe(lugar: LugarConFoto): string {
+  return lugar.nombre.trim().replace(/\|/g, " ");
+}
+
+/**
+ * Pregunta por muchos sitios en una sola llamada.
+ *
+ * Antes era una llamada por sitio, de dos en dos, y primero en español y
+ * luego en inglés: una pantalla con treinta tarjetas (Explorar, el inicio, un
+ * itinerario largo) tardaba decenas de llamadas en tener todas sus fotos, y
+ * en el móvil se veían llegar una a una durante muchos segundos. La API deja
+ * pedir hasta cincuenta títulos a la vez, así que ahora va una por tanda.
+ *
+ * `colimit=max` y `pilimit=max` hacen falta: sin ellos la API sólo da las
+ * coordenadas de los diez primeros, y el resto se descartaría por no tenerlas.
+ * La miniatura se pide de 500 px, uno de los anchos que Wikimedia tiene ya
+ * hechos: los demás anchos los sirve más lento, o los limita.
+ */
+async function preguntarLote(wiki: string, lugares: LugarConFoto[]): Promise<(string | null)[]> {
+  const titulos = [...new Set(lugares.map(tituloDe))];
+  const url =
+    `https://${wiki}.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titulos.join("|"))}` +
+    "&redirects=1&prop=pageimages%7Ccoordinates&piprop=thumbnail&pithumbsize=500&pilimit=max&colimit=max" +
+    "&format=json&formatversion=2&origin=*";
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Wikipedia respondió ${res.status}`);
+
+  const datos = (await res.json()) as RespuestaWiki;
+  const paginas = datos.query?.pages ?? [];
+  const porTitulo = new Map(paginas.filter((p) => p.title).map((p) => [p.title!, p]));
+  const normalizado = new Map((datos.query?.normalized ?? []).map((n) => [n.from, n.to]));
+  const redirigido = new Map((datos.query?.redirects ?? []).map((r) => [r.from, r.to]));
+
+  return lugares.map((lugar) => {
+    let titulo = tituloDe(lugar);
+    titulo = normalizado.get(titulo) ?? titulo;
+    titulo = redirigido.get(titulo) ?? titulo;
+    // Con un solo título la página es esa aunque no traiga el nombre.
+    const pagina = porTitulo.get(titulo) ?? (titulos.length === 1 && paginas.length === 1 ? paginas[0] : undefined);
+    return fotoDeLaPagina(pagina, lugar);
+  });
+}
+
+/** Como mucho dos tandas a la vez. */
 const SIMULTANEAS = 2;
+/** Lo que la API acepta por llamada. */
+const TANDA_MAXIMA = 50;
+/** Lo que se espera a juntar sitios antes de preguntar: lo que tarda en pintarse una lista. */
+const ESPERA_TANDA_MS = 30;
+
 let enCurso = 0;
 const cola: (() => void)[] = [];
 const pendientes = new Map<string, Promise<string | null>>();
@@ -129,6 +176,50 @@ function turno<T>(tarea: () => Promise<T>): Promise<T> {
     };
     if (enCurso < SIMULTANEAS) lanzar();
     else cola.push(lanzar);
+  });
+}
+
+interface Peticion {
+  lugar: LugarConFoto;
+  resolver: (foto: string | null) => void;
+  fallar: (error: unknown) => void;
+}
+
+const esperando = new Map<string, Peticion[]>();
+const relojes = new Map<string, ReturnType<typeof setTimeout>>();
+
+function enviarTanda(wiki: string): void {
+  relojes.delete(wiki);
+  const todas = esperando.get(wiki) ?? [];
+  const tanda = todas.splice(0, TANDA_MAXIMA);
+  if (todas.length) programarTanda(wiki);
+  if (!tanda.length) return;
+
+  void turno(() => preguntarLote(wiki, tanda.map((p) => p.lugar))).then(
+    (fotos) => tanda.forEach((p, i) => p.resolver(fotos[i])),
+    (error) => tanda.forEach((p) => p.fallar(error)),
+  );
+}
+
+function programarTanda(wiki: string): void {
+  if (relojes.has(wiki)) return;
+  const lista = esperando.get(wiki) ?? [];
+  // Una tanda llena no espera a nadie más.
+  const espera = lista.length >= TANDA_MAXIMA ? 0 : ESPERA_TANDA_MS;
+  relojes.set(wiki, setTimeout(() => enviarTanda(wiki), espera));
+}
+
+/** La foto de un sitio en una Wikipedia, preguntada junto con las de los demás sitios que se piden a la vez. */
+function preguntar(wiki: string, lugar: LugarConFoto): Promise<string | null> {
+  return new Promise((resolver, fallar) => {
+    const lista = esperando.get(wiki) ?? [];
+    lista.push({ lugar, resolver, fallar });
+    esperando.set(wiki, lista);
+    if (lista.length >= TANDA_MAXIMA) {
+      clearTimeout(relojes.get(wiki));
+      relojes.delete(wiki);
+    }
+    programarTanda(wiki);
   });
 }
 
@@ -158,7 +249,7 @@ export const FotoAutomaticaService = {
     const yaPedida = pendientes.get(clave);
     if (yaPedida) return yaPedida;
 
-    const promesa = turno(async () => {
+    const promesa = (async () => {
       try {
         for (const wiki of WIKIS) {
           const foto = await preguntar(wiki, lugar);
@@ -176,7 +267,7 @@ export const FotoAutomaticaService = {
       } finally {
         pendientes.delete(clave);
       }
-    });
+    })();
     pendientes.set(clave, promesa);
     return promesa;
   },
@@ -185,5 +276,8 @@ export const FotoAutomaticaService = {
   _olvidar(): void {
     memoria = null;
     pendientes.clear();
+    esperando.clear();
+    relojes.forEach((reloj) => clearTimeout(reloj));
+    relojes.clear();
   },
 };

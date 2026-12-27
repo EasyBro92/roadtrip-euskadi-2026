@@ -80,6 +80,33 @@ describe("foto automática de un sitio", () => {
     expect(FotoAutomaticaService.conocida(RONDA)).toBeUndefined();
   });
 
+  it("pregunta por muchos sitios en una sola llamada y respeta los nombres que Wikipedia corrige", async () => {
+    const fetchFalso = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        query: {
+          normalized: [{ from: "ronda", to: "Ronda" }],
+          redirects: [{ from: "Setenil", to: "Setenil de las Bodegas" }],
+          pages: [
+            { title: "Ronda", thumbnail: { source: FOTO }, coordinates: [{ lat: 36.737, lon: -5.165 }] },
+            { title: "Setenil de las Bodegas", thumbnail: { source: FOTO.replace("Puente_Nuevo", "Setenil") }, coordinates: [{ lat: 36.86, lon: -5.18 }] },
+          ],
+        },
+      }),
+    });
+    vi.stubGlobal("fetch", fetchFalso);
+
+    const [ronda, setenil] = await Promise.all([
+      FotoAutomaticaService.buscar({ ...RONDA, nombre: "ronda" }),
+      FotoAutomaticaService.buscar({ nombre: "Setenil", coordinates: { latitude: 36.862, longitude: -5.181 } }),
+    ]);
+
+    expect(ronda).toBe(FOTO);
+    expect(setenil).toContain("Setenil");
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+    expect(decodeURIComponent(String(fetchFalso.mock.calls[0][0]))).toContain("titles=ronda|Setenil");
+  });
+
   it("no busca foto para hoteles ni aparcamientos", async () => {
     const fetchFalso = responder([]);
     expect(await FotoAutomaticaService.buscar({ ...RONDA, nombre: "Hotel Catalonia", category: "hotel" })).toBeNull();
