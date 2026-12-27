@@ -202,7 +202,7 @@ export function AlbumPage() {
                   <div className="grid grid-cols-2 gap-0.5">
                     {fotosDelDia.slice(1).map((url) => (
                       <button key={url} onClick={() => setIndiceAbierto(flatFotos.indexOf(url))} aria-label="Ver foto en grande">
-                        <Foto src={url} alt="" className="h-32 w-full object-cover" />
+                        <Foto src={url} alt="" ancho={250} className="h-32 w-full object-cover" />
                       </button>
                     ))}
                   </div>
@@ -305,7 +305,7 @@ function FotoAmpliable({ src }: { src: string }) {
   const zoom = useZoomFoto();
   return (
     <div {...zoom.contenedor} className="flex h-full w-full items-center justify-center overflow-hidden">
-      <Foto src={src} alt="" draggable={false} className="max-h-full max-w-full select-none object-contain" style={zoom.estiloImagen} />
+      <Foto src={src} alt="" ancho={1280} draggable={false} className="max-h-full max-w-full select-none object-contain" style={zoom.estiloImagen} />
     </div>
   );
 }

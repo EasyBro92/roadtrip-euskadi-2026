@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { SwipeToDelete } from "../components/SwipeToDelete";
 import { TODAS_LAS_RUTAS } from "../data/routeTemplates.data";
-import { TarjetaIdea } from "../features/inicio/TarjetaIdea";
+import { CarruselIdeas, TarjetaIdea } from "../features/inicio/TarjetaIdea";
 import { crearViajeDeEjemplo, NOMBRE_VIAJE_DE_EJEMPLO } from "../features/inicio/viajeDeEjemplo";
 import { PilaDeViajes } from "../features/trips/PilaDeViajes";
 import { repartirViajes } from "../features/trips/repartirViajes";
@@ -277,11 +277,11 @@ export function TripsPage() {
 
         {ideas.length > 0 && (
           <Seccion titulo="Ideas para tu próximo viaje" accion={{ etiqueta: "Ver todas", alPulsar: () => navigate("/explorar") }}>
-            <div className="scrollbar-none -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:px-0 lg:py-1">
+            <CarruselIdeas>
               {ideas.map((r) => (
                 <TarjetaIdea key={r.id} ruta={r} alAbrir={() => navigate(`/explorar?q=${encodeURIComponent(r.name)}`)} />
               ))}
-            </div>
+            </CarruselIdeas>
           </Seccion>
         )}
 

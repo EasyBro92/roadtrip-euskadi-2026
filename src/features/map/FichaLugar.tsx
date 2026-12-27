@@ -116,6 +116,7 @@ export function FichaLugar() {
           lugar={{ nombre: lugar.nombre, coordinates: lugar.coordinates }}
           className="h-28 w-full"
           iconSize={40}
+          ancho={400}
         />
         <button
           aria-label="Cerrar ficha"
