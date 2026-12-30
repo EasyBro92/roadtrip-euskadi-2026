@@ -13,6 +13,7 @@ import { useTripStore } from "../stores/useTripStore";
 import { useUIStore } from "../stores/useUIStore";
 import { formatDateLong, formatEUR } from "../utils/format";
 import { fotoDeAncho } from "../utils/fotoTamano";
+import { fondoSinFoto, portadaDelViaje } from "../utils/portadaViaje";
 
 export function WelcomePage() {
   const navigate = useNavigate();
@@ -26,12 +27,10 @@ export function WelcomePage() {
 
   /** Foto de portada: la parada con mejor valor fotográfico que tenga imagen. */
   const heroImage = useMemo(() => {
-    const best = Object.values(stopsById)
-      .filter((s) => s.heroImage && s.enabled)
-      .sort((a, b) => b.photographyRating - a.photographyRating)[0];
-    // A la medida de la portada, no el original de varios megas.
-    return fotoDeAncho(best?.heroImage, 640);
-  }, [stopsById]);
+    // A la medida de la portada, no el original de varios megas. Si ninguna
+    // parada tiene foto, la del destino; y si no, un fondo propio del viaje.
+    return fotoDeAncho(portadaDelViaje(trip.days, stopsById), 960);
+  }, [trip.days, stopsById]);
 
   // El salto directo al mapa lo decide ahora la raíz de la app (EntryRedirect).
   // Si siguiera aquí, entrar a propósito en el Resumen desde Mis viajes te
@@ -46,8 +45,8 @@ export function WelcomePage() {
           className="acercamiento-lento absolute inset-0 bg-cover bg-center"
           style={
             heroImage
-              ? { backgroundImage: `url("${heroImage}")` }
-              : { background: "linear-gradient(160deg, #1f6fd8 0%, #0c3866 55%, #062445 100%)" }
+              ? { backgroundImage: `url("${heroImage}"), ${fondoSinFoto(trip.name)}` }
+              : { backgroundImage: fondoSinFoto(trip.name) }
           }
           aria-hidden="true"
         />
@@ -103,7 +102,13 @@ export function WelcomePage() {
             className="boton-brillo w-full rounded-(--radius-control) bg-(--color-navigation) py-3.5 text-center text-base font-bold text-white shadow-(--shadow-card) transition-transform active:scale-[0.98] lg:mx-auto lg:block lg:max-w-3xl"
             onClick={() => navigate("/mapa")}
           >
-            {trip.currentStopId ? "Continuar el viaje" : trip.startDate > hoy ? "Ver la ruta en el mapa" : "Empezar el viaje"}
+            {trip.startDate > hoy
+              ? "Ver la ruta en el mapa"
+              : trip.endDate < hoy
+                ? "Repasar la ruta"
+                : trip.currentStopId || stats.visitedStops > 0
+                  ? "Continuar el viaje"
+                  : "Empezar el viaje"}
           </button>
         )}
 
@@ -152,7 +157,7 @@ export function WelcomePage() {
             <StatCard icon={MapPin} label="Paradas" value={String(stats.totalStops)} to="/itinerario" />
           )}
           <StatCard icon={Wallet} label="Presupuesto" value={formatEUR(stats.budgetEUR)} to="/gastos" />
-          <StatCard icon={Settings} label="Preparado" value={`${stats.checklistPercentage}%`} to="/mas/checklist" />
+          <StatCard icon={Settings} label="Checklist" value={`${stats.checklistPercentage}%`} to="/mas/checklist" />
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 lg:mx-auto lg:max-w-3xl lg:grid-cols-4 lg:gap-3">

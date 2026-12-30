@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { portadaDelViaje } from "../utils/portadaViaje";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { Aportacion } from "../services/expenses/bote";
 import { ACHIEVEMENT_DEFS } from "../data/achievements.data";
@@ -254,11 +255,26 @@ function packWorkspace(state: TripStoreState): TripWorkspace {
  * imagen. Es el mismo criterio que usa el Resumen, así que la tarjeta y la
  * pantalla del viaje enseñan la misma foto y se reconocen entre sí.
  */
+/** Cuánto se suele estar en cada tipo de sitio, para las paradas que añades tú. */
+const MINUTOS_POR_CATEGORIA: Partial<Record<Stop["category"], number>> = {
+  playa: 150,
+  naturaleza: 90,
+  paisaje: 45,
+  mirador: 20,
+  fotografia: 20,
+  gastronomia: 75,
+  cultura: 90,
+  historia: 45,
+  castillo: 60,
+  ciudad: 120,
+  pueblo: 60,
+  estadio: 120,
+  hotel: 0,
+  aparcamiento: 0,
+};
+
 function portadaDe(workspace: TripWorkspace): string | undefined {
-  const mejor = Object.values(workspace.stopsById)
-    .filter((s) => s.heroImage && s.enabled)
-    .sort((a, b) => b.photographyRating - a.photographyRating)[0];
-  return mejor?.heroImage;
+  return portadaDelViaje(workspace.trip.days, workspace.stopsById);
 }
 
 function summarise(workspace: TripWorkspace, isActive: boolean): TripSummary {
@@ -364,9 +380,12 @@ export const useTripStore = create<TripStoreState>()(
           date: day.date,
           shortDescription: input.shortDescription ?? "",
           fullDescription: input.shortDescription ?? "",
-          ...(input.recommendedDurationMinutes != null
-            ? { recommendedDurationMinutes: input.recommendedDurationMinutes }
-            : {}),
+          // Lo que no se sabe no se inventa: con fecha propia (la ficha no le
+          // pone las 3 estrellas de relleno) y una duración según el tipo de sitio, no
+          // 45 minutos para una playa y para un café.
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          recommendedDurationMinutes: input.recommendedDurationMinutes ?? MINUTOS_POR_CATEGORIA[input.category] ?? 45,
           ...(input.heroImage ? { heroImage: input.heroImage } : {}),
         });
 

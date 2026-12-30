@@ -8,6 +8,7 @@ import { ListaGastos } from "../features/expenses/ListaGastos";
 import { PanelBote } from "../features/expenses/PanelBote";
 import { PanelPresupuesto } from "../features/expenses/PanelPresupuesto";
 import { PanelPersonas } from "../features/expenses/PanelPersonas";
+import { NombresViajeros } from "../features/expenses/NombresViajeros";
 import { ExportService } from "../services/export/ExportService";
 import { detallePorViajero } from "../services/expenses/bote";
 import { ExpenseService } from "../services/expenses/ExpenseService";
@@ -77,6 +78,9 @@ export function ExpensesPage() {
        * el `contents` de la columna derecha deshace la caja y `order` deja
        * el orden de siempre: total y formulario, lista, cuentas.
        */}
+      <div className="mt-3">
+        <NombresViajeros />
+      </div>
       <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-x-6">
       <aside className="contents lg:col-start-2 lg:row-start-1 lg:block">
       <div

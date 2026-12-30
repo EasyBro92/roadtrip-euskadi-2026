@@ -26,3 +26,30 @@ describe("sugerirDestinos", () => {
     expect(new Set(nombres).size).toBe(nombres.length);
   });
 });
+
+describe("sugerirDestinos: solo lo que encaja", () => {
+  it("no propone otro continente para un viaje de menos de 5 días", () => {
+    const r = sugerirDestinos({ ganas: ["ciudad", "fiesta"], alcance: "lejos", mes: 5, dias: 2 });
+    expect(r).toHaveLength(0);
+  });
+
+  it("no propone playas fuera de temporada a quien solo quiere playa", () => {
+    const r = sugerirDestinos({ ganas: ["playa"], alcance: "igual", mes: 1, dias: 4 });
+    expect(r.length).toBeGreaterThan(0);
+    for (const s of r) expect(s.destino.meses).toContain(1);
+  });
+
+  it("respeta la distancia elegida y lo que apetece", () => {
+    const r = sugerirDestinos({ ganas: ["montana"], alcance: "espana", mes: 7, dias: 4 });
+    for (const s of r) {
+      expect(s.destino.alcance).toBe("espana");
+      expect(s.destino.ganas).toContain("montana");
+    }
+  });
+
+  it("todos los destinos tienen foto fija", async () => {
+    const { FOTOS_DESTINOS } = await import("../../src/data/fotosDestinos");
+    const { DESTINOS_INSPIRACION } = await import("../../src/data/inspiracion");
+    for (const d of DESTINOS_INSPIRACION) expect(FOTOS_DESTINOS[d.nombre], d.nombre).toMatch(/^https:\/\/(thumb|upload)\.wikimedia\.org\//);
+  });
+});

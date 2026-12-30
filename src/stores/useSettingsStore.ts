@@ -24,7 +24,17 @@ export const useSettingsStore = create<SettingsStoreState>()(
         })),
       resetSettings: () => set({ settings: DEFAULT_SETTINGS }),
     }),
-    { name: "settings", storage: createJSONStorage(() => createZustandStorageAdapter("settings")) },
+    {
+      name: "settings",
+      storage: createJSONStorage(() => createZustandStorageAdapter("settings")),
+      // Unos ajustes guardados por una versión anterior (o a medias) no deben
+      // dejar campos sin valor: lo que falte sale de los de fábrica. Sin esto,
+      // las pantallas del viaje se rompían al leer un campo que no existía.
+      merge: (guardado, actual) => {
+        const g = (guardado as Partial<SettingsStoreState> | undefined)?.settings;
+        return { ...actual, settings: { ...DEFAULT_SETTINGS, ...(g ?? {}) } };
+      },
+    },
   ),
 );
 

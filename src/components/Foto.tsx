@@ -1,5 +1,6 @@
 import type { ImgHTMLAttributes } from "react";
 import { useFotoRemota } from "../hooks/useFotoRemota";
+import { fondoSinFoto } from "../utils/portadaViaje";
 
 /**
  * Una imagen que, si no carga, deja un fondo liso en lugar del icono de
@@ -20,10 +21,12 @@ export function Foto({
   ancho?: number;
 }) {
   const { src, onError, onLoad, ref, cargada } = useFotoRemota(url, ancho);
-  const fondo = `bg-gradient-to-br from-slate-500 to-slate-700 ${className}`;
+  const fondo = className;
+  // Sin foto, un fondo de color propio del sitio, no un gris igual para todos.
+  const estiloFondo = { backgroundImage: fondoSinFoto(alt || url || ""), ...resto.style };
 
   if (!src) {
-    return <div role={alt ? "img" : undefined} aria-label={alt || undefined} className={fondo} />;
+    return <div role={alt ? "img" : undefined} aria-label={alt || undefined} className={fondo} style={estiloFondo} />;
   }
   return (
     <img
@@ -36,6 +39,7 @@ export function Foto({
       onError={onError}
       onLoad={onLoad}
       {...resto}
+      style={estiloFondo}
     />
   );
 }

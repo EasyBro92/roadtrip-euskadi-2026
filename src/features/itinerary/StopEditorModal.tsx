@@ -5,6 +5,7 @@ import { recuadroDe } from "../../services/geocoding/zonaDelViaje";
 import { useTripStore } from "../../stores/useTripStore";
 import { useUIStore } from "../../stores/useUIStore";
 import { STOP_CATEGORIES, type StopCategory } from "../../types";
+import { etiquetaParada } from "./etiquetaParada";
 import { PhotoPicker } from "./PhotoPicker";
 
 /** Recorre la lista única: así ninguna categoría nueva se queda fuera. */
@@ -125,7 +126,7 @@ export function StopEditorModal({ stopId, dayId }: { stopId: string | null; dayI
 
             {coordinates && (
               <p className="mt-1.5 text-xs text-(--color-completed)">
-                Sitio elegido: {coordinates.latitude.toFixed(4)}, {coordinates.longitude.toFixed(4)}
+                ✓ Sitio encontrado en el mapa
               </p>
             )}
           </div>
@@ -138,7 +139,7 @@ export function StopEditorModal({ stopId, dayId }: { stopId: string | null; dayI
         <select value={category} onChange={(e) => setCategory(e.target.value as StopCategory)} className="mb-3 w-full rounded-(--radius-control) border bg-(--color-bg) px-3 py-2.5 text-sm text-(--color-text)" style={{ borderColor: "var(--color-border)" }}>
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {etiquetaParada(c)}
             </option>
           ))}
         </select>

@@ -4,9 +4,8 @@ import { fotoDeAncho } from "../../utils/fotoTamano";
 import type { Tinte } from "../../services/color/tinteDominante";
 import type { TripSummary } from "../../stores/useTripStore";
 import { formatEUR } from "../../utils/format";
+import { fondoSinFoto } from "../../utils/portadaViaje";
 
-/** Sin foto todavía: el degradado de la app, mejor que un hueco gris. */
-const SIN_FOTO = "linear-gradient(160deg, #1f6fd8 0%, #0c3866 55%, #062445 100%)";
 
 /**
  * El velo que va sobre la foto, teñido del color de esa misma foto.
@@ -57,6 +56,8 @@ export function TarjetaViaje({
   // varios megas, para un recuadro de media pantalla.
   const portada = fotoDeAncho(viaje.heroImage, 480);
   const tinte = useTinteDePortada(portada);
+  // Sin foto, un fondo con color propio del viaje: antes todas eran iguales.
+  const SIN_FOTO = fondoSinFoto(viaje.name);
 
   return (
     <button

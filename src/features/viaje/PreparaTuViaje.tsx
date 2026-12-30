@@ -38,7 +38,7 @@ function Paso({
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-(--color-text-muted)">Paso {numero}</span>
           <span className="block text-base font-bold leading-tight text-(--color-text)">{titulo}</span>
-          <span className={`mt-0.5 block text-sm ${hecho ? "text-[#008234]" : "text-(--color-text-muted)"}`}>{estado}</span>
+          <span className={`mt-0.5 block text-sm ${hecho ? "text-(--color-success)" : "text-(--color-text-muted)"}`}>{estado}</span>
         </span>
         <span className={`hidden shrink-0 text-sm font-bold sm:block ${hecho ? "text-(--color-text-muted)" : "text-(--color-link)"}`}>{accion}</span>
         <ChevronRight size={18} className="shrink-0 text-(--color-text-muted)" aria-hidden="true" />
