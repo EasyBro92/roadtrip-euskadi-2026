@@ -1,5 +1,11 @@
 import {
   ArrowLeft,
+  Building2,
+  Compass,
+  Earth,
+  Globe2,
+  Mountain,
+  RefreshCw,
   ArrowRight,
   Baby,
   BedDouble,
@@ -38,6 +44,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CategoryThumb } from "../components/CategoryThumb";
+import { DESTINOS_INSPIRACION, INTERESES_POR_GANA, sugerirDestinos, type Alcance, type Gana, type Sugerencia } from "../data/inspiracion";
+import { useFotoRemota } from "../hooks/useFotoRemota";
+import { FotoAutomaticaService } from "../services/photos/FotoAutomaticaService";
 import { OfertasViaje } from "../components/OfertasViaje";
 import { etiquetaParada } from "../features/itinerary/etiquetaParada";
 import {
@@ -114,7 +123,27 @@ const MAX_DIAS = 14;
 /** Desde dónde sueles volar: el mismo dato que recuerda la tarjeta de vuelo y hotel. */
 const CLAVE_ORIGEN = "vuelo-desde";
 
-type Paso = "destino" | "fechas" | "viajeros" | "intereses" | "ritmo" | "transporte" | "presupuesto" | "reservas" | "resultado";
+const GANAS: Opcion<Gana>[] = [
+  { id: "playa", label: "Playa", icono: Umbrella, pista: "Sol y mar" },
+  { id: "montana", label: "Montaña", icono: Mountain, pista: "Aire puro y rutas" },
+  { id: "ciudad", label: "Ciudad", icono: Building2, pista: "Calles, tiendas, vida" },
+  { id: "naturaleza", label: "Naturaleza", icono: Trees, pista: "Paisajes y desconectar" },
+  { id: "cultura", label: "Cultura", icono: Landmark, pista: "Historia y museos" },
+  { id: "gastronomia", label: "Comer bien", icono: UtensilsCrossed, pista: "Tapas y restaurantes" },
+  { id: "fiesta", label: "Ambiente", icono: PartyPopper, pista: "Terrazas y noche" },
+];
+
+const ALCANCES: Opcion<Alcance | "igual">[] = [
+  { id: "espana", label: "Por España", icono: Car, pista: "En coche o un vuelo corto" },
+  { id: "europa", label: "Por Europa", icono: Globe2, pista: "Dos o tres horas de avión" },
+  { id: "lejos", label: "Lejos", icono: Earth, pista: "Otro continente, mejor con una semana" },
+  { id: "igual", label: "Me da igual", icono: Compass, pista: "Sorpréndeme" },
+];
+
+/** Cuántas sugerencias se enseñan a la vez. */
+const POR_TANDA = 4;
+
+type Paso = "destino" | "ganas" | "distancia" | "sugerencias" | "fechas" | "viajeros" | "intereses" | "ritmo" | "transporte" | "presupuesto" | "reservas" | "resultado";
 
 /** Lo que se ve mientras se monta la ruta, paso a paso. */
 const PASOS_CARGA: Record<"destino" | "entre", { fase: FaseGeneracion; texto: string }[]> = {
@@ -225,6 +254,54 @@ function Contador({ valor, min, max, alCambiar, unidad }: { valor: number; min: 
   );
 }
 
+/** Un destino sugerido, con su foto si la hay (de Wikipedia, como las paradas). */
+function TarjetaDestino({ sugerencia, alElegir }: { sugerencia: Sugerencia; alElegir: () => void }) {
+  const { destino, motivos } = sugerencia;
+  const [url, setUrl] = useState<string | undefined>(() => FotoAutomaticaService.conocida({ nombre: destino.nombre, coordinates: destino.coordinates }) ?? undefined);
+  useEffect(() => {
+    let vigente = true;
+    void FotoAutomaticaService.buscar({ nombre: destino.nombre, coordinates: destino.coordinates }).then((u) => {
+      if (vigente && u) setUrl(u);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [destino.nombre, destino.coordinates]);
+  const foto = useFotoRemota(url, 640);
+  return (
+    <button onClick={alElegir} className="respuesta group relative flex h-48 w-full flex-col justify-end overflow-hidden rounded-3xl text-left text-white shadow-(--shadow-card) lg:h-56">
+      <span className="absolute inset-0" style={{ background: "var(--fondo-cabecera)" }} aria-hidden="true" />
+      {foto.src && (
+        <img
+          ref={foto.ref}
+          src={foto.src}
+          onLoad={foto.onLoad}
+          onError={foto.onError}
+          alt=""
+          className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 group-hover:scale-105 ${foto.cargada ? "opacity-100" : "opacity-0"}`}
+        />
+      )}
+      <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" aria-hidden="true" />
+      <span className="relative p-4">
+        <span className="block text-xs font-semibold text-white/85">{destino.zona}</span>
+        <span className="block text-2xl font-extrabold leading-tight" style={{ fontFamily: "var(--font-titulos)" }}>
+          {destino.nombre}
+        </span>
+        <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-white/90">{destino.frase}</span>
+        {motivos.length > 0 && (
+          <span className="mt-2 flex flex-wrap gap-1">
+            {motivos.slice(0, 3).map((m) => (
+              <span key={m} className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm">
+                {m}
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
 /** La espera, grande, con lo que se está haciendo en cada momento. */
 function Cargando({ pasos, fase, avance, destino, alCancelar }: { pasos: { fase: FaseGeneracion; texto: string }[]; fase: FaseGeneracion; avance: number; destino: string; alCancelar: () => void }) {
   const actual = Math.max(0, pasos.findIndex((p) => p.fase === fase));
@@ -314,6 +391,11 @@ export function GeneratePage() {
   const [conCifra, setConCifra] = useState(false);
   const [quiereHotel, setQuiereHotel] = useState(true);
   const [quiereVuelo, setQuiereVuelo] = useState(false);
+  // "No sé a dónde ir": unas preguntas más y la app propone destinos.
+  const [inspira, setInspira] = useState(false);
+  const [ganas, setGanas] = useState<Gana[]>([]);
+  const [alcance, setAlcance] = useState<Alcance | "igual" | null>(null);
+  const [tanda, setTanda] = useState(0);
   const [origenVuelo, setOrigenVuelo] = useState(() => StorageService.get<string>(CLAVE_ORIGEN, ""));
 
   function cambiarOrigenVuelo(valor: string) {
@@ -324,7 +406,11 @@ export function GeneratePage() {
   // --- Por qué pregunta va ---
   const pasos: Paso[] = (
     [
-      ...(desdeNuevo ? [] : (["destino", "fechas", "viajeros"] as const)),
+      ...(desdeNuevo
+        ? []
+        : inspira
+          ? (["destino", "ganas", "distancia", "fechas", "viajeros", "sugerencias"] as const)
+          : (["destino", "fechas", "viajeros"] as const)),
       "intereses",
       "ritmo",
       ...(modo === "entre" ? [] : (["transporte"] as const)),
@@ -499,7 +585,13 @@ export function GeneratePage() {
 
   // --- Lo ya contestado, como píldoras que se van sumando arriba ---
   const respuestas: { paso: Paso; texto: string; icono: LucideIcon }[] = [];
-  if (indice > pasos.indexOf("destino") || desdeNuevo) respuestas.push({ paso: "destino", texto: nombreDestino, icono: MapPin });
+  if (inspira && indice > pasos.indexOf("ganas") && ganas.length) {
+    respuestas.push({ paso: "ganas", texto: ganas.map((g) => GANAS.find((o) => o.id === g)?.label).join(", "), icono: Compass });
+  }
+  if (inspira && indice > pasos.indexOf("distancia") && alcance) {
+    respuestas.push({ paso: "distancia", texto: ALCANCES.find((a) => a.id === alcance)!.label, icono: Globe2 });
+  }
+  if (destino.trim() && (indice > pasos.indexOf("destino") || desdeNuevo) && (!inspira || indice > pasos.indexOf("sugerencias"))) respuestas.push({ paso: "destino", texto: nombreDestino, icono: MapPin });
   if (indice > pasos.indexOf("fechas") || desdeNuevo) respuestas.push({ paso: "fechas", texto: `${formatDateShort(fechaInicio)} · ${dias} ${dias === 1 ? "día" : "días"}`, icono: CalendarDays });
   if (indice > pasos.indexOf("viajeros") || desdeNuevo) respuestas.push({ paso: "viajeros", texto: `${viajeros} ${viajeros === 1 ? "viajero" : "viajeros"}`, icono: Users });
   if (indice > pasos.indexOf("intereses") && intereses.length) {
@@ -523,12 +615,30 @@ export function GeneratePage() {
       activo: destino.trim().length >= 2 && (modo === "destino" || origen.trim().length >= 2),
       accion: siguiente,
     };
-  } else if (paso === "fechas") boton = { texto: "Siguiente", activo: true, accion: siguiente };
+  } else if (paso === "ganas") boton = { texto: ganas.length ? "Siguiente" : "Elige al menos una", activo: ganas.length > 0, accion: siguiente };
+  else if (paso === "fechas") boton = { texto: "Siguiente", activo: true, accion: siguiente };
   else if (paso === "viajeros" && (grupo === "amigos" || grupo === "familia")) boton = { texto: "Siguiente", activo: true, accion: siguiente };
   else if (paso === "intereses") boton = { texto: intereses.length ? "Siguiente" : "Elige al menos uno", activo: intereses.length > 0, accion: siguiente };
   else if (paso === "presupuesto" && conCifra) boton = { texto: "Siguiente", activo: true, accion: siguiente };
   else if (paso === "reservas") boton = { texto: "Ver mi plan", icono: Sparkles, activo: true, accion: siguiente };
   else if (paso === "resultado" && propuesta && !generando) boton = { texto: "Crear este viaje", icono: Plus, activo: true, accion: aceptar };
+
+  const mesSalida = Number(fechaInicio.slice(5, 7)) || 1;
+  const sugerencias = inspira ? sugerirDestinos({ ganas, alcance: alcance ?? "igual", mes: mesSalida, dias }) : [];
+  const tandas = Math.max(1, Math.ceil(Math.min(sugerencias.length, 16) / POR_TANDA));
+  const visibles = sugerencias.slice((tanda % tandas) * POR_TANDA, (tanda % tandas) * POR_TANDA + POR_TANDA);
+
+  function elegirDestino(s: Sugerencia) {
+    elegirYSeguir(() => {
+      setDestino(s.destino.nombre);
+      setModo("destino");
+      // Lo que le apetecía ya dice qué ver: se deja marcado y lo puede cambiar.
+      if (intereses.length === 0) {
+        const deGanas = [...new Set(ganas.flatMap((g) => INTERESES_POR_GANA[g]))];
+        setIntereses(deGanas.length ? deGanas : ["cultura", "gastronomia"]);
+      }
+    });
+  }
 
   const porcentaje = paso === "resultado" ? 100 : Math.round((indice / preguntas) * 100);
   const nivel = gasto && gasto !== "nada" ? gasto : null;
@@ -644,7 +754,10 @@ export function GeneratePage() {
                   <span className="sr-only">{modo === "entre" ? "Llego a" : "Destino"}</span>
                   <input
                     value={destino}
-                    onChange={(e) => setDestino(e.target.value)}
+                    onChange={(e) => {
+                      setDestino(e.target.value);
+                      setInspira(false);
+                    }}
                     onKeyDown={(e) => e.key === "Enter" && boton?.activo && siguiente()}
                     placeholder={modo === "entre" ? "Llego a… (Bilbao, Lisboa)" : "Bilbao, Lisboa, Toscana…"}
                     enterKeyHint="next"
@@ -666,6 +779,74 @@ export function GeneratePage() {
                 )}
                 {encontrado === "no" && <span className="text-(--color-text-muted)">No encuentro "{destino.trim()}": prueba con el nombre de la ciudad.</span>}
               </p>
+              {modo === "destino" && (
+                <div className="aparece-arriba mt-6" style={{ animationDelay: "120ms" }}>
+                  <div className="mb-3 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-(--color-text-muted)">
+                    <span className="h-px flex-1 bg-(--color-border)" /> o bien <span className="h-px flex-1 bg-(--color-border)" />
+                  </div>
+                  <Tarjeta
+                    opcion={{ id: "nose", label: "No sé a dónde ir", icono: Compass, pista: "Te hago unas preguntas y te propongo los sitios que mejor te encajan" }}
+                    activa={false}
+                    alPulsar={() => {
+                      setInspira(true);
+                      setDestino("");
+                      setDireccion("avanza");
+                      setPaso("ganas");
+                    }}
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {paso === "ganas" && (
+            <>
+              <h1 className="titulo-pregunta">¿Qué te apetece?</h1>
+              <p className="subtitulo-pregunta">Elige una o varias. Con esto empiezo a buscarte sitio.</p>
+              <div role="group" aria-label="Qué te apetece" className="cascada mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {GANAS.map((o) => (
+                  <Tarjeta key={o.id} compacta opcion={o} activa={ganas.includes(o.id)} alPulsar={() => setGanas((prev) => (prev.includes(o.id) ? prev.filter((g) => g !== o.id) : [...prev, o.id]))} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {paso === "distancia" && (
+            <>
+              <h1 className="titulo-pregunta">¿Cómo de lejos?</h1>
+              <p className="subtitulo-pregunta">
+                Ya tengo {sugerirDestinos({ ganas, alcance: "igual", mes: mesSalida, dias: 7 }).filter((s) => s.puntos >= 5).length} sitios que encajan con lo que te apetece.
+              </p>
+              <div role="radiogroup" aria-label="Distancia" className="cascada mt-5 grid gap-2.5 sm:grid-cols-2">
+                {ALCANCES.map((o) => (
+                  <Tarjeta key={o.id} role="radio" opcion={o} activa={alcance === o.id} alPulsar={() => elegirYSeguir(() => setAlcance(o.id))} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {paso === "sugerencias" && (
+            <>
+              <h1 className="titulo-pregunta">Te encajarían estos</h1>
+              <p className="subtitulo-pregunta">
+                Para {dias} {dias === 1 ? "día" : "días"} desde el {formatDateLong(fechaInicio)}. Toca el que más te guste.
+              </p>
+              <div key={tanda} className="cascada mt-5 grid gap-3 sm:grid-cols-2">
+                {visibles.map((s) => (
+                  <TarjetaDestino key={s.destino.nombre} sugerencia={s} alElegir={() => elegirDestino(s)} />
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                {tandas > 1 && (
+                  <button onClick={() => setTanda((t) => t + 1)} className="control-en-linea flex items-center gap-1.5 text-sm font-semibold text-(--color-link)">
+                    <RefreshCw size={15} aria-hidden="true" /> Enséñame otros
+                  </button>
+                )}
+                <button onClick={() => ir("destino")} className="control-en-linea text-sm font-semibold text-(--color-text-muted)">
+                  Prefiero escribir el destino
+                </button>
+              </div>
+              <p className="sr-only">Elegidos entre {DESTINOS_INSPIRACION.length} destinos</p>
             </>
           )}
 
