@@ -852,3 +852,151 @@ a,
 body {
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * "Propónme un plan", pregunta a pregunta (2026-12-30).
+ * Cada pregunta entra deslizando con un poco de muelle; las respuestas
+ * responden al dedo y la elegida da un saltito antes de pasar a la siguiente.
+ * El bloque de prefers-reduced-motion de arriba las deja quietas.
+ */
+@keyframes pregunta-avanza {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+}
+@keyframes pregunta-vuelve {
+  from {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+}
+.pregunta-avanza {
+  animation: pregunta-avanza 0.42s var(--ease-muelle) both;
+}
+.pregunta-vuelve {
+  animation: pregunta-vuelve 0.42s var(--ease-muelle) both;
+}
+
+.titulo-pregunta {
+  font-size: 1.85rem;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.subtitulo-pregunta {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+}
+@media (min-width: 1024px) {
+  .titulo-pregunta {
+    font-size: 2.6rem;
+  }
+  .subtitulo-pregunta {
+    font-size: 1.1rem;
+  }
+}
+
+/* El campo de texto grande de cada pregunta. */
+.campo-pregunta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 1.25rem;
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+  padding: 0.95rem 1.1rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.campo-pregunta:focus-within {
+  border-color: var(--color-navigation);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-navigation) 18%, transparent);
+}
+/* El marco ya se ilumina entero: sin el anillo de foco del propio campo dentro. */
+.campo-pregunta input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.campo-pregunta input::placeholder {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* Las respuestas: se levantan al pasar por encima y rebotan al elegirlas. */
+.respuesta {
+  transition:
+    transform 0.25s var(--ease-muelle),
+    box-shadow 0.25s,
+    border-color 0.2s,
+    background-color 0.2s;
+}
+@media (hover: hover) {
+  .respuesta:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
+  }
+}
+.respuesta:active {
+  transform: scale(0.96);
+}
+@keyframes respuesta-elegida {
+  0% {
+    transform: scale(0.96);
+  }
+  55% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+.respuesta-activa {
+  animation: respuesta-elegida 0.36s var(--ease-muelle);
+}
+
+/* El número del contador entra desde abajo al cambiar. */
+@keyframes numero-cambia {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+.numero-cambia {
+  animation: numero-cambia 0.25s var(--ease-muelle);
+}
+
+/* Las respuestas ya dadas se suman arriba como píldoras. */
+.pildora-respuesta {
+  animation: pildora-entra 0.32s var(--ease-muelle) both;
+  transform-origin: left center;
+}
+
+/* El pin que late mientras se monta la ruta. */
+@keyframes radar {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-navigation) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}
+.radar {
+  animation: radar 1.4s ease-out infinite;
+}
+
+/* El plan listo aparece creciendo. */
+@keyframes revela-plan {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+}
+.revela-plan {
+  animation: revela-plan 0.5s var(--ease-muelle) both;
+}

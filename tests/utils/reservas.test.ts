@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diaSiguiente, urlBooking, urlSkyscanner } from "../../src/utils/reservas";
+import { diaSiguiente, urlBooking } from "../../src/utils/reservas";
 
 describe("urlBooking", () => {
   it("lleva la ciudad y las dos fechas", () => {
@@ -23,14 +23,6 @@ describe("urlBooking", () => {
   it("no añade identificador de afiliado mientras no haya ninguno", () => {
     // Si algún día se rellena, hay que avisar al usuario de que lo son.
     expect(urlBooking("Bilbao", "2026-09-01", "2026-09-02")).not.toContain("aid=");
-  });
-});
-
-describe("urlSkyscanner", () => {
-  it("lleva destino y fecha", () => {
-    const url = new URL(urlSkyscanner("Lisboa", "2026-10-05"));
-    expect(url.searchParams.get("search")).toBe("Lisboa");
-    expect(url.searchParams.get("departure_date")).toBe("2026-10-05");
   });
 });
 

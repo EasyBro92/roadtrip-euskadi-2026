@@ -1,23 +1,28 @@
+import { conAfiliado } from "../config/afiliados";
+import { codigoAeropuerto } from "../data/aeropuertos";
 import { shiftISODate } from "./dates";
 import type { ISODate } from "../types";
+
 
 /**
  * Enlaces de búsqueda a servicios de reserva, con lo que ya sabemos rellenado.
  *
- * No hay acuerdo ni comisión: son las mismas direcciones públicas que
- * escribirías tú, con la ciudad y las fechas puestas para ahorrarte teclear.
- * El hueco de afiliado está preparado — `AFILIADO` — para el día que te des
- * de alta en algún programa; hasta entonces va vacío y no se añade nada.
- *
- * Si algún día se rellena y la app se publica, hay que avisar al usuario de
- * que son enlaces de afiliado: en España es obligatorio.
+ * Son las mismas direcciones públicas que escribirías tú, con la ciudad y las
+ * fechas puestas para ahorrarte teclear. Si hay programa de afiliado
+ * configurado (config/afiliados.ts), el enlace sale ya con la comisión.
  */
-const AFILIADO = {
-  booking: "",
-  skyscanner: "",
+
+/** Cuánto quiere gastarse el viajero: acota los hoteles que se le enseñan. */
+export type NivelGasto = "ajustado" | "normal" | "capricho";
+
+/** Estrellas de Booking para cada nivel, en su filtro `nflt`. */
+const ESTRELLAS: Record<NivelGasto, number[]> = {
+  ajustado: [1, 2],
+  normal: [3],
+  capricho: [4, 5],
 };
 
-export function urlBooking(ciudad: string, entrada: ISODate, salida: ISODate, adultos = 2): string {
+export function urlBooking(ciudad: string, entrada: ISODate, salida: ISODate, adultos = 2, nivel?: NivelGasto, origen?: string): string {
   const params = new URLSearchParams({
     ss: ciudad,
     checkin: entrada,
@@ -27,14 +32,30 @@ export function urlBooking(ciudad: string, entrada: ISODate, salida: ISODate, ad
     no_rooms: "1",
     group_children: "0",
   });
-  if (AFILIADO.booking) params.set("aid", AFILIADO.booking);
-  return `https://www.booking.com/searchresults.html?${params.toString()}`;
+  if (nivel) {
+    params.set("nflt", ESTRELLAS[nivel].map((n) => `class=${n}`).join(";"));
+    if (nivel === "ajustado") params.set("order", "price");
+  }
+  return conAfiliado("booking", `https://www.booking.com/searchresults.html?${params.toString()}`, origen);
 }
 
-export function urlSkyscanner(destino: string, fecha: ISODate): string {
-  const params = new URLSearchParams({ adults: "1", departure_date: fecha, search: destino });
-  if (AFILIADO.skyscanner) params.set("associateid", AFILIADO.skyscanner);
-  return `https://www.skyscanner.es/transport/flights/?${params.toString()}`;
+/** Fecha de Skyscanner: AAMMDD. */
+function fechaSkyscanner(fecha: ISODate): string {
+  return fecha.slice(2).replaceAll("-", "");
+}
+
+/**
+ * Skyscanner con la búsqueda ya hecha. Su dirección necesita códigos de
+ * aeropuerto: si no conocemos el de alguna de las dos ciudades, devuelve
+ * `null` y no se ofrece (queda Google Flights, que entiende cualquier nombre).
+ */
+export function urlSkyscanner(origen: string, destino: string, ida: ISODate, vuelta: ISODate | undefined, adultos = 1): string | null {
+  const desde = codigoAeropuerto(origen);
+  const hasta = codigoAeropuerto(destino);
+  if (!desde || !hasta || desde === hasta) return null;
+  const tramo = [desde, hasta, fechaSkyscanner(ida), vuelta ? fechaSkyscanner(vuelta) : null].filter(Boolean).join("/");
+  const params = new URLSearchParams({ adultsv2: String(Math.max(1, adultos)), cabinclass: "economy", rtn: vuelta ? "1" : "0" });
+  return conAfiliado("skyscanner", `https://www.skyscanner.es/transport/flights/${tramo}/?${params.toString()}`);
 }
 
 /**
@@ -44,11 +65,12 @@ export function urlSkyscanner(destino: string, fecha: ISODate): string {
  * ciudad sin saber el código del aeropuerto: "Madrid" busca en Barajas, y
  * "Bilbao" en Loiu. Sin `vuelta`, es sólo ida.
  */
-export function urlVuelos(origen: string, destino: string, ida: ISODate, vuelta?: ISODate): string {
+export function urlVuelos(origen: string, destino: string, ida: ISODate, vuelta?: ISODate, adultos = 1): string {
   const desde = origen.trim() ? ` from ${origen.trim()}` : "";
   const q = `Flights to ${destino.trim()}${desde} on ${ida}${vuelta ? ` through ${vuelta}` : " one way"}`;
-  const params = new URLSearchParams({ q, hl: "es", curr: "EUR" });
-  return `https://www.google.com/travel/flights?${params.toString()}`;
+  const gente = adultos > 1 ? ` for ${adultos} adults` : "";
+  const params = new URLSearchParams({ q: q + gente, hl: "es", curr: "EUR" });
+  return conAfiliado("googleVuelos", `https://www.google.com/travel/flights?${params.toString()}`);
 }
 
 /**
@@ -64,13 +86,15 @@ export function urlGoogleHoteles(busqueda: string, entrada: ISODate, salida: ISO
     hl: "es",
     curr: "EUR",
   });
-  return `https://www.google.com/travel/search?${params.toString()}`;
+  return conAfiliado("googleHoteles", `https://www.google.com/travel/search?${params.toString()}`);
 }
 
 /** Expedia, otra web para comparar, con destino y fechas. */
-export function urlExpedia(busqueda: string, entrada: ISODate, salida: ISODate, adultos = 2): string {
+export function urlExpedia(busqueda: string, entrada: ISODate, salida: ISODate, adultos = 2, nivel?: NivelGasto): string {
   const params = new URLSearchParams({ destination: busqueda, startDate: entrada, endDate: salida, adults: String(Math.max(1, adultos)) });
-  return `https://www.expedia.es/Hotel-Search?${params.toString()}`;
+  // Con poco presupuesto, lo más barato primero.
+  if (nivel === "ajustado") params.set("sort", "PRICE_LOW_TO_HIGH");
+  return conAfiliado("expedia", `https://www.expedia.es/Hotel-Search?${params.toString()}`);
 }
 
 /** El sitio en Google Maps, que enseña fotos, reseñas y precios del hotel. */
