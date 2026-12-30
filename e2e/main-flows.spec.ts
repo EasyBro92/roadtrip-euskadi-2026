@@ -19,7 +19,7 @@ test("2. comienza el viaje y llega al mapa con OpenStreetMap", async ({ page }) 
   // la portada de un viaje vive en /viaje. Y el botón dice "Continuar" si ya
   // hay una parada en curso.
   await page.goto("/viaje");
-  await page.getByRole("button", { name: /Empezar el viaje|Continuar el viaje|Ver la ruta en el mapa/ }).click();
+  await page.getByRole("button", { name: /Empezar el viaje|Continuar el viaje|Ver la ruta en el mapa|Repasar la ruta/ }).click();
   await expect(page).toHaveURL(/\/mapa/);
   await expect(page.locator(".leaflet-container")).toBeVisible();
 });
