@@ -130,36 +130,72 @@ const NOMBRE_GANA: Record<Gana, string> = {
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
+export type GrupoViaje = "solo" | "pareja" | "amigos" | "familia";
+
+/** Qué suele ir mejor según con quién viajas, y cómo se dice en la tarjeta. */
+const POR_GRUPO: Record<GrupoViaje, { suma: Gana[]; resta: Gana[]; motivo: string }> = {
+  familia: { suma: ["playa", "naturaleza"], resta: ["fiesta"], motivo: "Bien para ir en familia" },
+  amigos: { suma: ["fiesta", "playa", "gastronomia"], resta: [], motivo: "Plan de amigos" },
+  pareja: { suma: ["gastronomia", "cultura"], resta: [], motivo: "Escapada en pareja" },
+  solo: { suma: ["ciudad", "cultura"], resta: [], motivo: "Fácil para ir solo" },
+};
+
 /**
- * Los destinos que mejor encajan, de más a menos. Pesa sobre todo lo que te
- * apetece; luego que sea buena época, la distancia y que dé tiempo (un viaje
- * lejos en tres días no compensa).
+ * Los destinos que encajan, de más a menos.
+ *
+ * Pesa sobre todo lo que te apetece; luego la época, la distancia, que dé
+ * tiempo y con quién vas. Lo que no encaja no se enseña, ni siquiera al pedir
+ * "otros": antes salían Tokio para un finde o playas en enero en la segunda
+ * tanda. Si se acaban, la pantalla lo dice y deja abrir la búsqueda.
+ *
+ * Fuera de lista:
+ *  - lo que no tiene nada de lo que te apetece;
+ *  - "lejos" en menos de 5 días (no compensa el vuelo);
+ *  - playa fuera de su temporada cuando lo que pides es playa.
  */
 export function sugerirDestinos(
-  { ganas, alcance, mes, dias }: { ganas: Gana[]; alcance: Alcance | "igual"; mes: number; dias: number },
+  { ganas, alcance, mes, dias, grupo = null }: { ganas: Gana[]; alcance: Alcance | "igual"; mes: number; dias: number; grupo?: GrupoViaje | null },
   lista: DestinoInspiracion[] = DESTINOS_INSPIRACION,
 ): Sugerencia[] {
   return lista
+    .filter((destino) => {
+      if (ganas.length && !ganas.some((g) => destino.ganas.includes(g))) return false;
+      if (alcance !== "igual" && destino.alcance !== alcance) return false;
+      if (destino.alcance === "lejos" && dias < 5) return false;
+      if (destino.alcance === "europa" && dias < 2) return false;
+      const soloPlaya = ganas.includes("playa") && !destino.meses.includes(mes);
+      if (soloPlaya && ganas.every((g) => g === "playa" || !destino.ganas.includes(g))) return false;
+      return true;
+    })
     .map((destino) => {
       const coinciden = ganas.filter((g) => destino.ganas.includes(g));
       let puntos = coinciden.length * 3;
       const motivos = coinciden.map((g) => NOMBRE_GANA[g]);
-      if (ganas.length && coinciden.length === 0) puntos -= 6;
-
-      if (alcance !== "igual") puntos += destino.alcance === alcance ? 4 : -8;
 
       if (destino.meses.includes(mes)) {
-        puntos += 2;
+        puntos += 3;
         motivos.push(`Buena época en ${MESES[mes - 1]}`);
       } else {
-        puntos -= 2;
+        puntos -= 4;
       }
 
-      if (destino.alcance === "lejos" && dias < 6) puntos -= 4;
-      if (destino.alcance === "europa" && dias < 2) puntos -= 2;
+      if (alcance === "igual") {
+        // Sin preferencia, lo cercano primero en viajes cortos.
+        if (dias <= 3 && destino.alcance === "espana") puntos += 2;
+        if (dias <= 4 && destino.alcance === "europa") puntos -= 1;
+      }
       if (destino.alcance === "lejos" && dias >= 8) puntos += 1;
+
+      if (grupo) {
+        const g = POR_GRUPO[grupo];
+        const encaja = g.suma.filter((x) => destino.ganas.includes(x)).length;
+        puntos += Math.min(2, encaja);
+        if (g.resta.some((x) => destino.ganas.includes(x)) && destino.ganas.length <= 2) puntos -= 2;
+        if (encaja > 0) motivos.push(g.motivo);
+      }
 
       return { destino, puntos, motivos };
     })
+    .filter((s) => s.puntos > 0)
     .sort((a, b) => b.puntos - a.puntos || a.destino.nombre.localeCompare(b.destino.nombre, "es"));
 }

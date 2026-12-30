@@ -11,7 +11,8 @@ import { claseDeTransicion } from "./direccion";
 import { BottomNav } from "./BottomNav";
 
 /** Pantallas donde sale el botón +. En el mapa no: ya tiene sus botones y la hoja de abajo. */
-const CON_BOTON_CREAR = new Set(["/itinerario", "/diario", "/mas"]);
+// En Más no: tapaba las tarjetas y no hay nada que "crear" en un menú.
+const CON_BOTON_CREAR = new Set(["/itinerario", "/diario"]);
 
 /**
  * Contenedor de las pantallas de dentro de un viaje: altura dinámica real

@@ -1,5 +1,5 @@
 import { Foto } from "../components/Foto";
-import { BedDouble, BookImage, Bookmark, Car, ChevronsUpDown, FileText, Globe2, HardDrive, CircleHelp, CloudDownload, Compass, CornerUpLeft, Flag, ListChecks, MapPinned, NotebookPen, Radar, Settings, Share2, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
+import { BedDouble, BookImage, Bookmark, Car, ChevronDown, ChevronsUpDown, FileText, Globe2, HardDrive, CircleHelp, CloudDownload, Compass, CornerUpLeft, Flag, ListChecks, MapPinned, NotebookPen, Radar, Settings, Share2, Sparkles, Star, Trophy, type LucideIcon } from "lucide-react";
 import { TituloPantalla } from "../components/TituloPantalla";
 import { useNavigate } from "react-router-dom";
 import { useT } from "../hooks/useT";
@@ -7,6 +7,9 @@ import { useTripStats } from "../hooks/useTripStats";
 import { useTripStore } from "../stores/useTripStore";
 import { useUIStore } from "../stores/useUIStore";
 import { formatEUR } from "../utils/format";
+import { toISODate } from "../utils/dates";
+import { portadaDelViaje } from "../utils/portadaViaje";
+import { useState } from "react";
 
 interface MoreItem {
   to: string;
@@ -15,56 +18,90 @@ interface MoreItem {
   icon: LucideIcon;
 }
 
-const GROUPS: { title: string; items: MoreItem[] }[] = [
-  {
-    title: "Durante el viaje",
-    items: [
-      { to: "/mas/copiloto", label: "Copiloto", description: "Recomendaciones según hora, día y presupuesto", icon: Sparkles },
-      { to: "/mas/cerca", label: "Cerca de mí", description: "Gasolineras, talleres, farmacias y más", icon: Radar },
-      { to: "/mas/dormir", label: "Hoteles y vuelos", description: "Hoteles cerca de cada noche y vuelos con las fechas puestas", icon: BedDouble },
-      { to: "/mas/documentos", label: "Reservas y documentos", description: "PDFs y localizadores, disponibles sin cobertura", icon: FileText },
-      { to: "/mas/notas", label: "Notas del viaje", description: "Todo lo que has escrito, con búsqueda", icon: NotebookPen },
-    ],
-  },
-  {
-    title: "El viaje",
-    items: [
-      { to: "/mas/album", label: "Álbum del viaje", description: "El viaje entero seguido, para enseñarlo o guardarlo", icon: BookImage },
-      { to: "/resumen", label: "Resumen del viaje", description: "Estadísticas y celebración final", icon: Flag },
-      { to: "/mas/lugares", label: "Lugares opcionales", description: "Añade paradas a cualquier día", icon: MapPinned },
-      { to: "/mas/regreso", label: "Vuelta a casa", description: "Compara rutas de vuelta y su coste", icon: CornerUpLeft },
-      { to: "/mas/logros", label: "Logros", description: "Desbloquea hitos del roadtrip", icon: Trophy },
-    ],
-  },
-  {
-    // Antes estaban mezclados con el álbum y los logros: cuatro listas de
-    // sitios sueltas entre otras cosas. Juntas se entiende qué es cada una.
-    title: "Mis sitios",
-    items: [
-      { to: "/mas/guardados", label: "Quiero ir", description: "Sitios guardados en tus propias listas", icon: Bookmark },
-      { to: "/mas/favoritos", label: "Favoritos", description: "Paradas que has marcado en este viaje", icon: Star },
-      { to: "/mas/visitados", label: "Dónde has estado", description: "El mapa de todo lo que has visitado", icon: Globe2 },
-      { to: "/mas/valoraciones", label: "Mis valoraciones", description: "Lo que has puntuado y las reseñas que escribiste", icon: Star },
-    ],
-  },
-  {
-    title: "Preparación",
-    items: [
-      { to: "/mas/coche", label: "Mi coche", description: "Consumo, repostajes y estadísticas", icon: Car },
-      { to: "/mas/checklist", label: "Checklist", description: "Documentación, vehículo y equipaje", icon: ListChecks },
-      { to: "/mas/preparar", label: "Preparar el viaje", description: "Déjalo todo listo antes de salir, con wifi", icon: CloudDownload },
-      { to: "/mas/offline", label: "Contenido offline", description: "Espacio, límites y cobertura del mapa", icon: HardDrive },
-    ],
-  },
-  {
-    title: "Ajustes y datos",
-    items: [
-      { to: "/mas/compartir", label: "Compartir y exportar", description: "JSON, GPX, GeoJSON y QR", icon: Share2 },
-      { to: "/mas/configuracion", label: "Configuración", description: "Fechas, tema, ubicación y privacidad", icon: Settings },
-      { to: "/mas/ayuda", label: "Ayuda", description: "Preguntas frecuentes", icon: CircleHelp },
-    ],
-  },
+interface Grupo {
+  title: string;
+  /** Color del icono: cada grupo se reconoce de un vistazo. */
+  color: string;
+  items: MoreItem[];
+}
+
+/*
+ * Más tenía 20 tarjetas iguales y varias repetidas (tres sitios para lo
+ * offline, tres listas de sitios, tres de recuerdos). Ahora se ven las que se
+ * usan, ordenadas según el momento del viaje, y el resto queda plegado en
+ * "Más herramientas".
+ */
+const ANTES: Grupo = {
+  title: "Antes de salir",
+  color: "#1560d4",
+  items: [
+    { to: "/mas/dormir", label: "Hoteles y vuelos", description: "Hotel para cada noche y vuelos con tus fechas", icon: BedDouble },
+    { to: "/mas/documentos", label: "Reservas y documentos", description: "PDFs y localizadores, también sin cobertura", icon: FileText },
+    { to: "/mas/checklist", label: "Checklist", description: "Documentación, coche y equipaje", icon: ListChecks },
+    { to: "/mas/preparar", label: "Llevarlo sin conexión", description: "Mapas y fichas descargados antes de salir", icon: CloudDownload },
+  ],
+};
+const EN_RUTA: Grupo = {
+  title: "En ruta",
+  color: "#0f9f8f",
+  items: [
+    { to: "/mas/cerca", label: "Cerca de mí", description: "Gasolineras, farmacias, dónde comer", icon: Radar },
+    { to: "/mas/copiloto", label: "Copiloto", description: "Qué hacer ahora según la hora y el día", icon: Sparkles },
+    { to: "/mas/notas", label: "Notas del viaje", description: "Todo lo que habéis apuntado", icon: NotebookPen },
+  ],
+};
+const RECUERDOS: Grupo = {
+  title: "Recuerdos",
+  color: "#e8476a",
+  items: [
+    { to: "/mas/album", label: "Álbum del viaje", description: "El viaje entero, para enseñarlo", icon: BookImage },
+    { to: "/resumen", label: "Resumen", description: "Kilómetros, sitios y gastos del viaje", icon: Flag },
+  ],
+};
+const AJUSTES: Grupo = {
+  title: "Ajustes",
+  color: "#64748b",
+  items: [
+    { to: "/mas/compartir", label: "Compartir", description: "Pasa el viaje a tu grupo", icon: Share2 },
+    { to: "/mas/configuracion", label: "Configuración", description: "Fechas, viajeros, tema y privacidad", icon: Settings },
+    { to: "/mas/ayuda", label: "Ayuda", description: "Preguntas frecuentes", icon: CircleHelp },
+  ],
+};
+const HERRAMIENTAS: MoreItem[] = [
+  { to: "/mas/lugares", label: "Lugares opcionales", description: "Ideas para añadir a cualquier día", icon: MapPinned },
+  { to: "/mas/regreso", label: "Vuelta a casa", description: "Compara rutas de vuelta", icon: CornerUpLeft },
+  { to: "/mas/coche", label: "Mi coche", description: "Consumo y repostajes", icon: Car },
+  { to: "/mas/guardados", label: "Quiero ir", description: "Tus listas de sitios", icon: Bookmark },
+  { to: "/mas/favoritos", label: "Favoritos", description: "Paradas marcadas en este viaje", icon: Star },
+  { to: "/mas/visitados", label: "Dónde has estado", description: "Mapa de lo visitado", icon: Globe2 },
+  { to: "/mas/valoraciones", label: "Mis valoraciones", description: "Lo que has puntuado", icon: Star },
+  { to: "/mas/logros", label: "Logros", description: "Hitos del viaje", icon: Trophy },
+  { to: "/mas/offline", label: "Espacio sin conexión", description: "Qué ocupa lo descargado", icon: HardDrive },
 ];
+
+function Rejilla({ items, color, alAbrir, t }: { items: MoreItem[]; color: string; alAbrir: (to: string) => void; t: (s: string) => string }) {
+  return (
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-3">
+      {items.map((item) => (
+        <button
+          key={item.to}
+          onClick={() => alAbrir(item.to)}
+          title={t(item.description)}
+          className="levanta flex min-h-[6.5rem] flex-col items-start gap-2 rounded-(--radius-card) border bg-(--color-surface) p-3 text-left shadow-(--shadow-card) active:bg-(--color-surface-muted)"
+          style={{ borderColor: "var(--color-border)" }}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: color }}>
+            <item.icon size={20} aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold leading-tight text-(--color-text)">{t(item.label)}</span>
+            <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-(--color-text-muted)">{t(item.description)}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function MorePage() {
   const { t } = useT();
@@ -75,8 +112,14 @@ export function MorePage() {
 
   // La portada sale de la primera parada que tenga foto, en el orden del
   // viaje: la primera de la primera etapa es la que mejor lo representa.
-  const portada = trip.days.flatMap((d) => d.stopIds).map((id) => stopsById[id]?.heroImage).find(Boolean);
+  const portada = portadaDelViaje(trip.days, stopsById);
   const openModal = useUIStore((s) => s.openModal);
+  const [verTodo, setVerTodo] = useState(false);
+
+  // Lo primero, lo que toca ahora: antes del viaje, prepararlo; durante, la
+  // ruta; después, los recuerdos.
+  const hoy = toISODate(new Date());
+  const grupos = trip.startDate > hoy ? [ANTES, EN_RUTA, RECUERDOS, AJUSTES] : trip.endDate < hoy ? [RECUERDOS, ANTES, EN_RUTA, AJUSTES] : [EN_RUTA, ANTES, RECUERDOS, AJUSTES];
 
   return (
     <div className="safe-x h-full overflow-y-auto bg-(--color-bg) px-4 pt-4 pb-8">
@@ -135,29 +178,29 @@ export function MorePage() {
        * En tarjetas, el icono y el nombre se ven de un vistazo y cada grupo
        * ocupa una o dos filas.
        */}
-      {GROUPS.map((group) => (
+      {grupos.map((group) => (
         <section key={group.title} className="revela mb-6">
           <h2 className="mb-2.5 px-1 text-base font-extrabold text-(--color-text) lg:text-lg">{group.title}</h2>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-3">
-            {group.items.map((item) => (
-              <button
-                key={item.to}
-                onClick={() => navigate(item.to)}
-                title={t(item.description)}
-                className="levanta flex min-h-[6.5rem] flex-col items-start gap-2 rounded-(--radius-card) border bg-(--color-surface) p-3 text-left shadow-(--shadow-card) active:bg-(--color-surface-muted)"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-(--color-brand-soft)">
-                  <item.icon size={20} className="text-(--color-link)" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-bold leading-tight text-(--color-text)">{t(item.label)}</span>
-                  <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-(--color-text-muted)">{t(item.description)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+          <Rejilla items={group.items} color={group.color} alAbrir={navigate} t={t} />
         </section>
       ))}
+
+      <section className="mb-6">
+        <button
+          onClick={() => setVerTodo((v) => !v)}
+          aria-expanded={verTodo}
+          className="flex w-full items-center justify-between rounded-(--radius-card) border bg-(--color-surface) px-4 py-3 text-left text-sm font-bold text-(--color-text)"
+          style={{ borderColor: "var(--color-border)" }}
+        >
+          Más herramientas
+          <ChevronDown size={18} className={`text-(--color-text-muted) transition-transform ${verTodo ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+        {verTodo && (
+          <div className="aparece-arriba mt-2.5">
+            <Rejilla items={HERRAMIENTAS} color="#7c6cf0" alAbrir={navigate} t={t} />
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -64,6 +64,8 @@
    */
   --color-link: #1d5fd6;
   --color-progress: #16a34a;
+  /* "Hecho", "encontrado": verde que se lee en claro; en oscuro, uno más vivo. */
+  --color-success: #008234;
   --color-nature: #14b8a6;
   --color-gastronomy: #f97316;
   --color-stadium: #15803d;
@@ -135,6 +137,7 @@
   --color-surface-muted: #21242c;
   --color-text: #f1f3f5;
   --color-text-muted: #a1a8b3;
+  --color-success: #4ade80;
   /*
    * El borde sube de brillo, y es él quien dibuja la tarjeta.
    *

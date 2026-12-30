@@ -42,9 +42,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CategoryThumb } from "../components/CategoryThumb";
 import { DESTINOS_INSPIRACION, INTERESES_POR_GANA, sugerirDestinos, type Alcance, type Gana, type Sugerencia } from "../data/inspiracion";
+import { FOTOS_DESTINOS } from "../data/fotosDestinos";
+import { fondoSinFoto, fotoDeDestinoConocido } from "../utils/portadaViaje";
+import { fotoDeAncho } from "../utils/fotoTamano";
 import { useFotoRemota } from "../hooks/useFotoRemota";
 import { FotoAutomaticaService } from "../services/photos/FotoAutomaticaService";
 import { OfertasViaje } from "../components/OfertasViaje";
@@ -74,42 +77,44 @@ interface Opcion<T> {
   label: string;
   icono: LucideIcon;
   pista?: string;
+  /** Color propio: las opciones se distinguen sin leerlas, como en Explorar. */
+  color?: string;
 }
 
 const INTERESES: Opcion<Interes>[] = [
-  { id: "cultura", label: "Museos", icono: Landmark, pista: "Arte e historia" },
-  { id: "monumentos", label: "Monumentos", icono: ScrollText, pista: "Castillos, iglesias" },
-  { id: "gastronomia", label: "Comer bien", icono: UtensilsCrossed, pista: "Restaurantes y mercados" },
-  { id: "naturaleza", label: "Naturaleza", icono: Trees, pista: "Parques y paseos" },
-  { id: "playa", label: "Playa", icono: Umbrella, pista: "Arena y mar" },
-  { id: "ocio", label: "Miradores", icono: Binoculars, pista: "Las mejores vistas" },
+  { id: "cultura", label: "Museos", icono: Landmark, pista: "Arte e historia", color: "#8b5cf6" },
+  { id: "monumentos", label: "Monumentos", icono: ScrollText, pista: "Castillos, iglesias", color: "#6366f1" },
+  { id: "gastronomia", label: "Comer bien", icono: UtensilsCrossed, pista: "Restaurantes y mercados", color: "#f08a24" },
+  { id: "naturaleza", label: "Naturaleza", icono: Trees, pista: "Parques y paseos", color: "#3f9b4b" },
+  { id: "playa", label: "Playa", icono: Umbrella, pista: "Arena y mar", color: "#0ea5e9" },
+  { id: "ocio", label: "Miradores", icono: Binoculars, pista: "Las mejores vistas", color: "#e8476a" },
 ];
 
 const RITMOS: Opcion<Ritmo>[] = [
-  { id: "tranquilo", label: "Tranquilo", icono: Coffee, pista: "3 sitios al día, sin prisa" },
-  { id: "normal", label: "Normal", icono: Footprints, pista: "4 sitios al día" },
-  { id: "intenso", label: "A tope", icono: Rocket, pista: "6 sitios al día, verlo todo" },
+  { id: "tranquilo", label: "Tranquilo", icono: Coffee, pista: "3 sitios al día, sin prisa", color: "#0f9f8f" },
+  { id: "normal", label: "Normal", icono: Footprints, pista: "4 sitios al día", color: "#1560d4" },
+  { id: "intenso", label: "A tope", icono: Rocket, pista: "6 sitios al día, verlo todo", color: "#e8476a" },
 ];
 
 const TRANSPORTES: Opcion<Transporte>[] = [
-  { id: "pie", label: "A pie", icono: Footprints, pista: "Todo a menos de 2 km" },
-  { id: "publico", label: "Bus o metro", icono: Bus, pista: "Hasta 6 km" },
-  { id: "coche", label: "En coche", icono: Car, pista: "Hasta 20 km, pueblos de alrededor" },
+  { id: "pie", label: "A pie", icono: Footprints, pista: "Todo a menos de 2 km", color: "#0f9f8f" },
+  { id: "publico", label: "Bus o metro", icono: Bus, pista: "Hasta 6 km", color: "#1560d4" },
+  { id: "coche", label: "En coche", icono: Car, pista: "Hasta 20 km, pueblos de alrededor", color: "#f08a24" },
 ];
 
 type Grupo = "solo" | "pareja" | "amigos" | "familia";
 const GRUPOS: (Opcion<Grupo> & { viajeros: number })[] = [
-  { id: "solo", label: "Solo", icono: User, pista: "A mi aire", viajeros: 1 },
-  { id: "pareja", label: "En pareja", icono: Heart, pista: "Dos personas", viajeros: 2 },
-  { id: "amigos", label: "Con amigos", icono: PartyPopper, pista: "Un grupo", viajeros: 4 },
-  { id: "familia", label: "En familia", icono: Baby, pista: "Con niños o mayores", viajeros: 4 },
+  { id: "solo", label: "Solo", icono: User, pista: "A mi aire", viajeros: 1, color: "#6366f1" },
+  { id: "pareja", label: "En pareja", icono: Heart, pista: "Dos personas", viajeros: 2, color: "#e8476a" },
+  { id: "amigos", label: "Con amigos", icono: PartyPopper, pista: "Un grupo", viajeros: 4, color: "#f08a24" },
+  { id: "familia", label: "En familia", icono: Baby, pista: "Con niños o mayores", viajeros: 4, color: "#0f9f8f" },
 ];
 
 const GASTOS: Opcion<NivelGasto | "nada">[] = [
-  { id: "ajustado", label: "Ajustado", icono: PiggyBank, pista: "Lo más barato que esté bien" },
-  { id: "normal", label: "Normal", icono: Wallet, pista: "Calidad y precio" },
-  { id: "capricho", label: "Darme un capricho", icono: Crown, pista: "Hoteles de 4 y 5 estrellas" },
-  { id: "nada", label: "No lo sé aún", icono: Sparkles, pista: "Te enseño de todo" },
+  { id: "ajustado", label: "Ajustado", icono: PiggyBank, pista: "Lo más barato que esté bien", color: "#0f9f8f" },
+  { id: "normal", label: "Normal", icono: Wallet, pista: "Calidad y precio", color: "#1560d4" },
+  { id: "capricho", label: "Darme un capricho", icono: Crown, pista: "Hoteles de 4 y 5 estrellas", color: "#f08a24" },
+  { id: "nada", label: "No lo sé aún", icono: Sparkles, pista: "Te enseño de todo", color: "#64748b" },
 ];
 
 const DURACIONES = [
@@ -124,20 +129,20 @@ const MAX_DIAS = 14;
 const CLAVE_ORIGEN = "vuelo-desde";
 
 const GANAS: Opcion<Gana>[] = [
-  { id: "playa", label: "Playa", icono: Umbrella, pista: "Sol y mar" },
-  { id: "montana", label: "Montaña", icono: Mountain, pista: "Aire puro y rutas" },
-  { id: "ciudad", label: "Ciudad", icono: Building2, pista: "Calles, tiendas, vida" },
-  { id: "naturaleza", label: "Naturaleza", icono: Trees, pista: "Paisajes y desconectar" },
-  { id: "cultura", label: "Cultura", icono: Landmark, pista: "Historia y museos" },
-  { id: "gastronomia", label: "Comer bien", icono: UtensilsCrossed, pista: "Tapas y restaurantes" },
-  { id: "fiesta", label: "Ambiente", icono: PartyPopper, pista: "Terrazas y noche" },
+  { id: "playa", label: "Playa", icono: Umbrella, pista: "Sol y mar", color: "#0ea5e9" },
+  { id: "montana", label: "Montaña", icono: Mountain, pista: "Aire puro y rutas", color: "#3f9b4b" },
+  { id: "ciudad", label: "Ciudad", icono: Building2, pista: "Calles, tiendas, vida", color: "#6366f1" },
+  { id: "naturaleza", label: "Naturaleza", icono: Trees, pista: "Paisajes y desconectar", color: "#0f9f8f" },
+  { id: "cultura", label: "Cultura", icono: Landmark, pista: "Historia y museos", color: "#8b5cf6" },
+  { id: "gastronomia", label: "Comer bien", icono: UtensilsCrossed, pista: "Tapas y restaurantes", color: "#f08a24" },
+  { id: "fiesta", label: "Ambiente", icono: PartyPopper, pista: "Terrazas y noche", color: "#e8476a" },
 ];
 
 const ALCANCES: Opcion<Alcance | "igual">[] = [
-  { id: "espana", label: "Por España", icono: Car, pista: "En coche o un vuelo corto" },
-  { id: "europa", label: "Por Europa", icono: Globe2, pista: "Dos o tres horas de avión" },
-  { id: "lejos", label: "Lejos", icono: Earth, pista: "Otro continente, mejor con una semana" },
-  { id: "igual", label: "Me da igual", icono: Compass, pista: "Sorpréndeme" },
+  { id: "espana", label: "Por España", icono: Car, pista: "En coche o un vuelo corto", color: "#f08a24" },
+  { id: "europa", label: "Por Europa", icono: Globe2, pista: "Dos o tres horas de avión", color: "#1560d4" },
+  { id: "lejos", label: "Lejos", icono: Earth, pista: "Otro continente, mejor con una semana", color: "#8b5cf6" },
+  { id: "igual", label: "Me da igual", icono: Compass, pista: "Sorpréndeme", color: "#0f9f8f" },
 ];
 
 /** Cuántas sugerencias se enseñan a la vez. */
@@ -186,6 +191,35 @@ function Tarjeta({
   role?: "radio";
 }) {
   const Icono = opcion.icono;
+  if (compacta && opcion.color) {
+    // Baldosa de color, como las categorías de Explorar.
+    return (
+      <button
+        onClick={alPulsar}
+        role={role}
+        aria-checked={role ? activa : undefined}
+        aria-pressed={role ? undefined : activa}
+        className={`respuesta relative flex min-h-[7rem] w-full flex-col justify-between overflow-hidden rounded-3xl p-4 text-left text-white shadow-(--shadow-card) transition-[outline-color,transform] ${
+          activa ? "respuesta-activa outline-[3px] outline-offset-2 outline-(--color-accent)" : "outline-0 outline-transparent"
+        }`}
+        style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${opcion.color} 78%, white), ${opcion.color} 55%, color-mix(in srgb, ${opcion.color} 70%, black))`, outlineStyle: "solid" }}
+      >
+        <Icono size={72} strokeWidth={1.2} className="pointer-events-none absolute -bottom-3 -right-3 text-white/15" aria-hidden="true" />
+        <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
+          <Icono size={22} aria-hidden="true" className={activa ? "icono-salta" : undefined} />
+        </span>
+        <span className="relative mt-3 min-w-0">
+          <span className="block text-base font-extrabold leading-tight">{opcion.label}</span>
+          {opcion.pista && <span className="mt-0.5 block text-[13px] leading-snug text-white/85">{opcion.pista}</span>}
+        </span>
+        {activa && (
+          <span className="aparece absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-(--color-accent) text-[#1a1a1a]">
+            <Check size={14} strokeWidth={3} aria-hidden="true" />
+          </span>
+        )}
+      </button>
+    );
+  }
   return (
     <button
       onClick={alPulsar}
@@ -203,8 +237,9 @@ function Tarjeta({
     >
       <span
         className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-colors ${
-          activa ? "bg-(--color-navigation) text-white" : "bg-(--color-brand-soft) text-(--color-link)"
+          activa || opcion.color ? "text-white" : "bg-(--color-brand-soft) text-(--color-link)"
         }`}
+        style={activa ? { background: "var(--color-navigation)" } : opcion.color ? { background: opcion.color } : undefined}
       >
         <Icono size={24} aria-hidden="true" className={activa ? "icono-salta" : undefined} />
       </span>
@@ -254,11 +289,17 @@ function Contador({ valor, min, max, alCambiar, unidad }: { valor: number; min: 
   );
 }
 
-/** Un destino sugerido, con su foto si la hay (de Wikipedia, como las paradas). */
+/**
+ * Un destino sugerido, siempre con foto: la fija de la app y, si un destino
+ * no la tuviera, la de Wikipedia. Mientras carga, o si no llega, un fondo con
+ * color propio del sitio (nunca el mismo azul para todos).
+ */
 function TarjetaDestino({ sugerencia, alElegir }: { sugerencia: Sugerencia; alElegir: () => void }) {
   const { destino, motivos } = sugerencia;
-  const [url, setUrl] = useState<string | undefined>(() => FotoAutomaticaService.conocida({ nombre: destino.nombre, coordinates: destino.coordinates }) ?? undefined);
+  const fija = FOTOS_DESTINOS[destino.nombre];
+  const [url, setUrl] = useState<string | undefined>(() => fija ?? FotoAutomaticaService.conocida({ nombre: destino.nombre, coordinates: destino.coordinates }) ?? undefined);
   useEffect(() => {
+    if (fija) return;
     let vigente = true;
     void FotoAutomaticaService.buscar({ nombre: destino.nombre, coordinates: destino.coordinates }).then((u) => {
       if (vigente && u) setUrl(u);
@@ -266,11 +307,11 @@ function TarjetaDestino({ sugerencia, alElegir }: { sugerencia: Sugerencia; alEl
     return () => {
       vigente = false;
     };
-  }, [destino.nombre, destino.coordinates]);
+  }, [fija, destino.nombre, destino.coordinates]);
   const foto = useFotoRemota(url, 640);
   return (
     <button onClick={alElegir} className="respuesta group relative flex h-48 w-full flex-col justify-end overflow-hidden rounded-3xl text-left text-white shadow-(--shadow-card) lg:h-56">
-      <span className="absolute inset-0" style={{ background: "var(--fondo-cabecera)" }} aria-hidden="true" />
+      <span className="absolute inset-0" style={{ backgroundImage: fondoSinFoto(destino.nombre) }} aria-hidden="true" />
       {foto.src && (
         <img
           ref={foto.ref}
@@ -411,28 +452,44 @@ export function GeneratePage() {
         : inspira
           ? (["destino", "ganas", "distancia", "fechas", "viajeros", "sugerencias"] as const)
           : (["destino", "fechas", "viajeros"] as const)),
-      "intereses",
+      // Si vino por "No sé a dónde ir", lo que le apetece ya dice qué ver y
+      // la app decide cómo moverse: dos preguntas menos.
+      ...(inspira ? [] : (["intereses"] as const)),
       "ritmo",
-      ...(modo === "entre" ? [] : (["transporte"] as const)),
+      ...(modo === "entre" || inspira ? [] : (["transporte"] as const)),
       "presupuesto",
       "reservas",
       "resultado",
     ] as Paso[]
   );
+  const location = useLocation();
   const [paso, setPaso] = useState<Paso>(pasos[0]);
   const [direccion, setDireccion] = useState<"avanza" | "vuelve">("avanza");
   const indice = Math.max(0, pasos.indexOf(paso));
-  const preguntas = pasos.length - 1; // "resultado" no cuenta
 
-  function ir(destinoPaso: Paso) {
+  // Cada pregunta es una entrada del historial: el botón atrás del móvil (o
+  // del navegador) vuelve a la pregunta anterior en vez de salir del
+  // asistente y perder todo lo contestado.
+  const pasoEnHistorial = (location.state as { paso?: Paso } | null)?.paso;
+  useEffect(() => {
+    const objetivo = pasoEnHistorial ?? pasos[0];
+    if (objetivo === paso) return;
+    setDireccion(pasos.indexOf(objetivo) < indice ? "vuelve" : "avanza");
+    setPaso(objetivo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pasoEnHistorial]);
+
+  function mostrar(destinoPaso: Paso) {
     const a = pasos.indexOf(destinoPaso);
     setDireccion(a < indice ? "vuelve" : "avanza");
     setPaso(destinoPaso);
+    navigate({ pathname: location.pathname, search: location.search }, { state: { paso: destinoPaso } });
+  }
+  function ir(destinoPaso: Paso) {
+    mostrar(destinoPaso);
   }
   function siguiente() {
-    const sig = pasos[Math.min(pasos.length - 1, indice + 1)];
-    setDireccion("avanza");
-    setPaso(sig);
+    mostrar(pasos[Math.min(pasos.length - 1, indice + 1)]);
   }
   function atras() {
     if (indice === 0) {
@@ -441,8 +498,11 @@ export function GeneratePage() {
       return;
     }
     if (paso === "resultado" && generando) cancelar();
-    setDireccion("vuelve");
-    setPaso(pasos[indice - 1]);
+    if (pasoEnHistorial) navigate(-1);
+    else {
+      setDireccion("vuelve");
+      setPaso(pasos[indice - 1]);
+    }
   }
 
   // Elegir una opción única avanza sola, con una pausa para ver el saltito.
@@ -483,6 +543,7 @@ export function GeneratePage() {
   const [avance, setAvance] = useState(0);
   const [km, setKm] = useState<number | null>(null);
   const [datosDel, setDatosDel] = useState<string | null>(null);
+  const [nota, setNota] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{ clave: string; paradas: SugerenciaParada[] | null; error: string | null } | null>(null);
   const clave = JSON.stringify([modo, origen.trim(), destino.trim(), dias, intereses, ritmo, transporte]);
   const vigenteResultado = resultado?.clave === clave ? resultado : null;
@@ -508,6 +569,7 @@ export function GeneratePage() {
       let paradas: SugerenciaParada[];
       let distancia: number | null = null;
       let fecha: string | null | undefined;
+      let aviso: string | undefined;
       const ritmoElegido = ritmo ?? "normal";
       if (modo === "entre") {
         const r = await ItineraryGeneratorService.generateEntre({ origen, destino, dias, intereses, ritmo: ritmoElegido }, alAvanzar);
@@ -515,14 +577,18 @@ export function GeneratePage() {
         distancia = r.km;
         fecha = r.datosDel;
       } else {
-        ({ paradas, datosDel: fecha } = await ItineraryGeneratorService.generate({ destino, dias, intereses, ritmo: ritmoElegido, transporte: transporte ?? "pie" }, alAvanzar));
+        ({ paradas, datosDel: fecha, nota: aviso } = await ItineraryGeneratorService.generate(
+          { destino, dias, intereses, ritmo: ritmoElegido, transporte: transporte ?? (inspira ? "publico" : "pie") },
+          alAvanzar,
+        ));
       }
       if (!vigente()) return;
       setKm(distancia);
       setDatosDel(fecha ?? null);
+      setNota(aviso ?? null);
       setResultado(
         paradas.length === 0
-          ? { clave: claveAhora, paradas: null, error: `No he encontrado sitios en "${destino.trim()}" con esos gustos. Prueba a elegir más cosas o a moverte en coche.` }
+          ? { clave: claveAhora, paradas: null, error: `No he encontrado sitios en "${destino.trim()}", ni ampliando la búsqueda. Prueba con otro destino o con la ciudad grande más cercana.` }
           : { clave: claveAhora, paradas, error: null },
       );
     } catch (e) {
@@ -624,7 +690,7 @@ export function GeneratePage() {
   else if (paso === "resultado" && propuesta && !generando) boton = { texto: "Crear este viaje", icono: Plus, activo: true, accion: aceptar };
 
   const mesSalida = Number(fechaInicio.slice(5, 7)) || 1;
-  const sugerencias = inspira ? sugerirDestinos({ ganas, alcance: alcance ?? "igual", mes: mesSalida, dias }) : [];
+  const sugerencias = inspira ? sugerirDestinos({ ganas, alcance: alcance ?? "igual", mes: mesSalida, dias, grupo }) : [];
   const tandas = Math.max(1, Math.ceil(Math.min(sugerencias.length, 16) / POR_TANDA));
   const visibles = sugerencias.slice((tanda % tandas) * POR_TANDA, (tanda % tandas) * POR_TANDA + POR_TANDA);
 
@@ -632,6 +698,8 @@ export function GeneratePage() {
     elegirYSeguir(() => {
       setDestino(s.destino.nombre);
       setModo("destino");
+      // Fuera de la península, el vuelo ya viene marcado.
+      setQuiereVuelo(s.destino.alcance !== "espana" || /Mallorca|Menorca|Baleares|Tenerife|Canaria/.test(s.destino.zona));
       // Lo que le apetecía ya dice qué ver: se deja marcado y lo puede cambiar.
       if (intereses.length === 0) {
         const deGanas = [...new Set(ganas.flatMap((g) => INTERESES_POR_GANA[g]))];
@@ -640,7 +708,7 @@ export function GeneratePage() {
     });
   }
 
-  const porcentaje = paso === "resultado" ? 100 : Math.round((indice / preguntas) * 100);
+  const porcentaje = paso === "resultado" ? 100 : Math.round((indice / (pasos.length - 1)) * 100);
   const nivel = gasto && gasto !== "nada" ? gasto : null;
 
   // El aviso de abajo en las últimas preguntas: la ruta se está montando.
@@ -664,11 +732,22 @@ export function GeneratePage() {
             </span>
           </>
         ) : error ? (
-          <span className="text-(--color-text-muted)">No he podido montar la ruta. Al final te digo por qué.</span>
+          <span className="min-w-0 flex-1 text-(--color-text-muted)">
+            {error}
+            {inspira && (
+              <button onClick={() => ir("sugerencias")} className="control-en-linea ml-1 font-semibold text-(--color-link)">
+                Elegir otro destino
+              </button>
+            )}
+          </span>
         ) : null}
       </div>
     ) : null;
 
+  const portadaPlan = fotoDeAncho(
+    (modo === "destino" ? fotoDeDestinoConocido(destino.trim()) : undefined) ?? propuesta?.find((p) => p.foto)?.foto,
+    960,
+  );
   const porDia = new Map<number, SugerenciaParada[]>();
   for (const p of propuesta ?? []) porDia.set(p.dayIndex, [...(porDia.get(p.dayIndex) ?? []), p]);
 
@@ -684,7 +763,7 @@ export function GeneratePage() {
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
             <span className="flex-1 text-center text-sm font-semibold text-white/90">
-              {paso === "resultado" ? "Tu plan" : `Pregunta ${indice + 1} de ${preguntas}`}
+              {paso === "resultado" ? "Tu plan" : `Pregunta ${indice + 1}`}
             </span>
             <button onClick={() => navigate("/viajes")} aria-label="Cerrar" className="-mr-1.5 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20">
               <X size={20} aria-hidden="true" />
@@ -773,7 +852,7 @@ export function GeneratePage() {
                   </span>
                 )}
                 {encontrado === "si" && (
-                  <span className="aparece flex items-center gap-1.5 font-semibold text-[#008234]">
+                  <span className="aparece flex items-center gap-1.5 font-semibold text-(--color-success)">
                     <Check size={15} aria-hidden="true" /> {destino.trim()} está en el mapa
                   </span>
                 )}
@@ -792,6 +871,7 @@ export function GeneratePage() {
                       setDestino("");
                       setDireccion("avanza");
                       setPaso("ganas");
+                      navigate({ pathname: location.pathname, search: location.search }, { state: { paso: "ganas" } });
                     }}
                   />
                 </div>
@@ -831,6 +911,31 @@ export function GeneratePage() {
               <p className="subtitulo-pregunta">
                 Para {dias} {dias === 1 ? "día" : "días"} desde el {formatDateLong(fechaInicio)}. Toca el que más te guste.
               </p>
+              {visibles.length === 0 && (
+                <div className="aparece-arriba mt-5 rounded-3xl bg-(--color-surface) p-5 text-(--color-text) shadow-(--shadow-card)">
+                  <p className="text-lg font-extrabold">No tengo nada que encaje del todo</p>
+                  <p className="mt-1 text-sm text-(--color-text-muted)">
+                    {alcance === "lejos" && dias < 5
+                      ? "Para irte tan lejos hacen falta al menos 5 días: el vuelo se come el viaje."
+                      : "Con todo lo que me has pedido a la vez no me sale ningún sitio en esa época."}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {alcance === "lejos" && dias < 5 && (
+                      <button onClick={() => setDias(7)} className="rounded-full bg-(--color-navigation) px-4 py-2 text-sm font-semibold text-white">
+                        Que sea una semana
+                      </button>
+                    )}
+                    {alcance !== "igual" && (
+                      <button onClick={() => setAlcance("igual")} className="rounded-full border-2 border-(--color-navigation) px-4 py-1.5 text-sm font-semibold text-(--color-link)">
+                        Me da igual la distancia
+                      </button>
+                    )}
+                    <button onClick={() => ir("ganas")} className="rounded-full border-2 border-(--color-border) px-4 py-1.5 text-sm font-semibold text-(--color-text)">
+                      Cambiar lo que me apetece
+                    </button>
+                  </div>
+                </div>
+              )}
               <div key={tanda} className="cascada mt-5 grid gap-3 sm:grid-cols-2">
                 {visibles.map((s) => (
                   <TarjetaDestino key={s.destino.nombre} sugerencia={s} alElegir={() => elegirDestino(s)} />
@@ -1031,9 +1136,15 @@ export function GeneratePage() {
                   <p className="text-lg font-extrabold">No ha salido esta vez</p>
                   <p className="mt-1 text-sm text-(--color-text-muted)">{error}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <button onClick={() => ir("intereses")} className="rounded-full bg-(--color-navigation) px-4 py-2 text-sm font-semibold text-white">
-                      Cambiar mis gustos
-                    </button>
+                    {inspira ? (
+                      <button onClick={() => ir("sugerencias")} className="rounded-full bg-(--color-navigation) px-4 py-2 text-sm font-semibold text-white">
+                        Elegir otro destino
+                      </button>
+                    ) : (
+                      <button onClick={() => ir(pasos.includes("intereses") ? "intereses" : "destino")} className="rounded-full bg-(--color-navigation) px-4 py-2 text-sm font-semibold text-white">
+                        Cambiar mis gustos
+                      </button>
+                    )}
                     <button onClick={() => void generar()} className="rounded-full border-2 border-(--color-navigation) px-4 py-1.5 text-sm font-semibold text-(--color-link)">
                       Reintentar
                     </button>
@@ -1043,8 +1154,12 @@ export function GeneratePage() {
 
               {propuesta && !generando && (
                 <section aria-label="Tu propuesta">
-                  <div className="revela-plan relative overflow-hidden rounded-3xl p-5 text-white shadow-(--shadow-card)" style={{ background: "var(--fondo-cabecera, linear-gradient(135deg, var(--color-navigation), var(--color-brand)))" }}>
-                    <Sparkles size={80} strokeWidth={1.2} className="absolute -right-3 -top-3 text-white/15" aria-hidden="true" />
+                  <div
+                    className="revela-plan relative flex min-h-48 flex-col justify-end overflow-hidden rounded-3xl bg-cover bg-center p-5 text-white shadow-(--shadow-card) lg:min-h-60"
+                    style={{ backgroundImage: [portadaPlan ? `url("${portadaPlan}")` : null, fondoSinFoto(destino.trim())].filter(Boolean).join(", ") }}
+                  >
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/5" aria-hidden="true" />
+                    <span className="relative">
                     <p className="text-xs font-semibold uppercase tracking-wide text-white/80">Tu plan está listo</p>
                     <h1 className="mt-0.5 text-2xl font-extrabold leading-tight lg:text-3xl">{nombreDestino}</h1>
                     <div className="cascada mt-3 flex flex-wrap gap-2 text-xs font-semibold">
@@ -1063,26 +1178,12 @@ export function GeneratePage() {
                         </span>
                       )}
                     </div>
+                    </span>
                   </div>
-
-                  {(quiereHotel || quiereVuelo) && (
-                    <>
-                      <h2 className="mt-7 text-lg font-extrabold text-(--color-text)">Reserva tu viaje</h2>
-                      <OfertasViaje
-                        className="aparece-arriba mt-2"
-                        destinoHotel={destino.trim()}
-                        destinoVuelo={modo === "entre" ? origen.trim() : destino.trim()}
-                        origen={origenVuelo}
-                        alCambiarOrigen={cambiarOrigenVuelo}
-                        ida={fechaInicio}
-                        vuelta={modo === "entre" || dias <= 1 ? undefined : ultimoDia}
-                        salidaHotel={dias <= 1 ? shiftISODate(fechaInicio, 1) : ultimoDia}
-                        viajeros={viajeros}
-                        nivel={nivel}
-                        hotel={quiereHotel}
-                        vuelo={quiereVuelo}
-                      />
-                    </>
+                  {nota && (
+                    <p className="aparece-arriba mt-3 flex items-start gap-2 rounded-2xl bg-(--color-surface-muted) px-4 py-3 text-sm text-(--color-text)">
+                      <Sparkles size={16} className="mt-0.5 shrink-0 text-(--color-link)" aria-hidden="true" /> {nota}
+                    </p>
                   )}
 
                   <h2 className="mt-7 text-lg font-extrabold text-(--color-text)">Día a día</h2>
@@ -1115,6 +1216,26 @@ export function GeneratePage() {
                         </div>
                       ))}
                   </div>
+
+                  {(quiereHotel || quiereVuelo) && (
+                    <>
+                      <h2 className="mt-7 text-lg font-extrabold text-(--color-text)">Reserva tu viaje</h2>
+                      <OfertasViaje
+                        className="aparece-arriba mt-2"
+                        destinoHotel={destino.trim()}
+                        destinoVuelo={modo === "entre" ? origen.trim() : destino.trim()}
+                        origen={origenVuelo}
+                        alCambiarOrigen={cambiarOrigenVuelo}
+                        ida={fechaInicio}
+                        vuelta={modo === "entre" || dias <= 1 ? undefined : ultimoDia}
+                        salidaHotel={dias <= 1 ? shiftISODate(fechaInicio, 1) : ultimoDia}
+                        viajeros={viajeros}
+                        nivel={nivel}
+                        hotel={quiereHotel}
+                        vuelo={quiereVuelo}
+                      />
+                    </>
+                  )}
 
                   {!quiereHotel && !quiereVuelo && (
                     <button onClick={() => ir("reservas")} className="control-en-linea mt-5 flex items-center gap-1.5 text-sm font-semibold text-(--color-link)">

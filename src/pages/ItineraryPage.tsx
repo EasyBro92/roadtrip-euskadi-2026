@@ -224,8 +224,6 @@ export function ItineraryPage() {
             <AvisoAlojamiento activeDayId={activeDayId} />
             <AvisoCierres stops={stops} fecha={activeDay.date} />
           </div>
-          {/* Sin hotel esa noche: arriba y bien grande, no al final de la lista. */}
-          {faltaHotelHoy && stops.length > 0 && <TarjetaDormirHoy dayId={activeDayId} numeroDia={activeDay.index + 1} />}
         </div>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -297,7 +295,9 @@ export function ItineraryPage() {
           </div>
         )}
 
-        {faltaHotelHoy && stops.length === 0 && <TarjetaDormirHoy dayId={activeDayId} numeroDia={activeDay.index + 1} />}
+        {/* Sin hotel esa noche: al final del día, que es cuando se duerme.
+            Encima de las visitas parecía lo primero que había que hacer. */}
+        {faltaHotelHoy && <TarjetaDormirHoy dayId={activeDayId} numeroDia={activeDay.index + 1} />}
 
       </div>
     </div>

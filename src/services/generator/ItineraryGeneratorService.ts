@@ -486,6 +486,72 @@ export function sugerenciasIncluidas(sitios: SitioIncluido[], intereses: Interes
   return salida;
 }
 
+
+const TODOS_LOS_INTERESES: Interes[] = ["cultura", "monumentos", "naturaleza", "ocio", "gastronomia", "playa"];
+
+/**
+ * Busca sitios y, si salen pocos, amplía sola en vez de rendirse.
+ *
+ * Antes se buscaba sólo a 2 km andando y sólo lo que se había marcado: en
+ * Amalfi no hay "playa" a 2 km en los datos, en Cangas de Onís no había nada,
+ * y tras once preguntas la propuesta salía vacía. Ahora se abre el radio
+ * (andando, luego en transporte, luego en coche) y, si aún faltan, se suman
+ * otros intereses. Si los datos de la app no tienen la zona o se quedan
+ * cortos, se pregunta a internet. `nota` dice qué se ha ampliado.
+ */
+async function buscarConMargen(
+  centro: Coordinates,
+  intereses: Interes[],
+  transporte: Transporte,
+  deseadas: number,
+): Promise<{ candidatas: SugerenciaParada[]; desdeIncluidos: boolean; nota?: string }> {
+  const minimo = Math.max(3, Math.ceil(deseadas * 0.6));
+  const base = RADIO_M[transporte];
+  const radios = [...new Set([base, Math.max(base, 6000), Math.max(base, 20000), 40000])];
+  const ampliados = [...new Set([...intereses, ...TODOS_LOS_INTERESES])];
+
+  let mejor: { candidatas: SugerenciaParada[]; desdeIncluidos: boolean; radio: number; todos: boolean } = {
+    candidatas: [],
+    desdeIncluidos: false,
+    radio: base,
+    todos: false,
+  };
+  const quedarse = (c: SugerenciaParada[], desdeIncluidos: boolean, radio: number, todos: boolean) => {
+    if (c.length > mejor.candidatas.length) mejor = { candidatas: c, desdeIncluidos, radio, todos };
+  };
+
+  for (const lista of [intereses, ampliados]) {
+    const todos = lista === ampliados;
+    for (const radio of radios) {
+      const incluidos = await DatosIncluidos.sitiosCerca([centro], radio);
+      if (incluidos) quedarse(sugerenciasIncluidas(incluidos, lista), true, radio, todos);
+      if (mejor.candidatas.length >= minimo) break;
+    }
+    if (mejor.candidatas.length >= minimo) break;
+  }
+
+  // Los datos de la app no tienen la zona o no tienen nada: a internet. La
+  // primera consulta es la de siempre (lo elegido, a su radio) y sus fallos
+  // se explican; sólo si vuelve vacía se amplía.
+  if (mejor.candidatas.length === 0) {
+    quedarse(await buscarIntereses(intereses, centro, base), false, base, false);
+    for (const radio of [Math.max(base, 6000), 25000]) {
+      if (mejor.candidatas.length > 0) break;
+      try {
+        quedarse(await buscarIntereses(ampliados, centro, radio), false, radio, true);
+      } catch {
+        // Sin conexión: se queda con lo que haya.
+      }
+    }
+  }
+
+  const partes: string[] = [];
+  if (mejor.radio > base) partes.push(`he buscado hasta ${Math.round(mejor.radio / 1000)} km del centro`);
+  if (mejor.todos) partes.push("he añadido otros planes además de los que elegiste");
+  const nota = mejor.candidatas.length && partes.length ? `Había poco justo en el centro, así que ${partes.join(" y ")}.` : undefined;
+  return { candidatas: mejor.candidatas, desdeIncluidos: mejor.desdeIncluidos, nota };
+}
+
 export const ItineraryGeneratorService = {
   /**
    * "Voy de A a B en N días, ¿qué veo por el camino?"
@@ -572,21 +638,22 @@ export const ItineraryGeneratorService = {
    * no una guía: sale de datos abiertos, que aciertan en qué hay y dónde, pero
    * no ordenan por calidad más allá de tener artículo en Wikipedia.
    */
-  async generate(peticion: PeticionItinerario, alAvanzar: AlAvanzar = () => {}): Promise<{ centro: Coordinates; paradas: SugerenciaParada[]; datosDel?: string | null }> {
+  async generate(
+    peticion: PeticionItinerario,
+    alAvanzar: AlAvanzar = () => {},
+  ): Promise<{ centro: Coordinates; paradas: SugerenciaParada[]; datosDel?: string | null; nota?: string }> {
     alAvanzar("lugar");
     const centro = await ubicar(peticion.destino);
     if (!centro) throw new Error(`No encuentro "${peticion.destino}".`);
 
-    const radio = RADIO_M[peticion.transporte];
     const intereses = peticion.intereses.length > 0 ? peticion.intereses : (["cultura", "monumentos"] as Interes[]);
+    const porDiaMinimo = PARADAS_POR_DIA[peticion.ritmo];
 
     alAvanzar("sitios");
-    // Primero lo que lleva la app; a internet sólo si esa zona no está preparada.
-    const incluidos = await DatosIncluidos.sitiosCerca([centro], radio);
-    const candidatas = incluidos ? sugerenciasIncluidas(incluidos, intereses) : await buscarIntereses(intereses, centro, radio);
+    const { candidatas, desdeIncluidos, nota } = await buscarConMargen(centro, intereses, peticion.transporte, porDiaMinimo * peticion.dias);
     if (candidatas.length === 0) return { centro, paradas: [] };
     /** Si los sitios salieron de los datos de la app, de qué día son. */
-    const datosDel = incluidos ? await DatosIncluidos.fecha() : null;
+    const datosDel = desdeIncluidos ? await DatosIncluidos.fecha() : null;
 
     alAvanzar("orden");
     await puntuarPorRelevancia(candidatas);
@@ -622,6 +689,6 @@ export const ItineraryGeneratorService = {
 
     const ordenadas = repartirConComidas(equilibradas, porDia, peticion.dias, centro);
 
-    return { centro, paradas: ordenadas, datosDel };
+    return { centro, paradas: ordenadas, datosDel, nota };
   },
 };

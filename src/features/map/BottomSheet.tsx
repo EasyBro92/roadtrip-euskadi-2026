@@ -1,4 +1,5 @@
 import { Camera, Check, ChevronDown, ChevronUp, Heart, Navigation, Star } from "lucide-react";
+import { SEED_TIMESTAMP } from "../../data/stopFactory";
 import { etiquetaParada } from "../itinerary/etiquetaParada";
 import { useMemo, useRef, useState } from "react";
 import { StarRatingInput } from "../../components/StarRatingInput";
@@ -57,6 +58,8 @@ export function BottomSheet({ dayId }: { dayId: string }) {
     if (explicit) return explicit;
     return stops.find((s) => s.enabled && !s.visited) ?? stops[0] ?? null;
   }, [stops, currentStopId]);
+  // Las paradas que añades tú no traen valoración: no se le inventan estrellas.
+  const tieneValoracion = Boolean(stop && stop.createdAt === SEED_TIMESTAMP);
 
   /*
    * Arrastre continuo tipo persiana de notificaciones de Android: el panel
@@ -146,8 +149,12 @@ export function BottomSheet({ dayId }: { dayId: string }) {
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-4 pt-12">
               <h2 className="truncate text-xl font-semibold text-white">{stop.name}</h2>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-white/90">
-                <span className="font-medium">{stop.photographyRating.toFixed(1)}</span>
-                <StarRating value={stop.photographyRating} sobreFoto />
+                {tieneValoracion && (
+                  <>
+                    <span className="font-medium">{stop.photographyRating.toFixed(1)}</span>
+                    <StarRating value={stop.photographyRating} sobreFoto />
+                  </>
+                )}
                 <span>
                   · {etiquetaParada(stop.category)}
                   {stop.recommendedDurationMinutes > 0 && <> · {stop.recommendedDurationMinutes} min</>}
@@ -160,10 +167,12 @@ export function BottomSheet({ dayId }: { dayId: string }) {
             <CategoryThumb category={stop.category} heroImage={stop.heroImage} lugar={{ nombre: stop.name, coordinates: stop.coordinates }} className="h-16 w-16 rounded-2xl" iconSize={28} />
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-xl font-medium text-(--color-text)">{stop.name}</h2>
-              <div className="mt-0.5 flex items-center gap-1.5 text-sm">
-                <span className="font-medium text-(--color-text)">{stop.photographyRating.toFixed(1)}</span>
-                <StarRating value={stop.photographyRating} />
-              </div>
+              {tieneValoracion && (
+                <div className="mt-0.5 flex items-center gap-1.5 text-sm">
+                  <span className="font-medium text-(--color-text)">{stop.photographyRating.toFixed(1)}</span>
+                  <StarRating value={stop.photographyRating} />
+                </div>
+              )}
               <p className="mt-0.5 text-sm text-(--color-text-muted)">
                 {etiquetaParada(stop.category)}
                 {stop.recommendedDurationMinutes > 0 && <> · {stop.recommendedDurationMinutes} min</>}
